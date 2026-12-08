@@ -75,6 +75,17 @@ const defaultDay = () => clampDay(realDay());
 const dateVN = iso => { const d = new Date(iso + "T00:00:00"); return `${d.getDate()}/${d.getMonth()+1}`; };
 const DAYOF = n => F.days[n - 1];
 function meal(code){ return F.recipes[code] ? Object.assign({type:"r", code}, F.recipes[code]) : Object.assign({type:"e", code}, F.eatout[code]); }
+function swapOf(n, slot){ const w = (G("f_d_" + n).swap || {})[slot]; return w && w.name ? w : null; }
+function foodOf(n){
+  const d = DAYOF(n); let kcal = d.kcal, p = d.protein, k = 0;
+  ["sáng","trưa","xế","tối","khuya"].forEach(s => { const w = swapOf(n, s); if (!w || !d.meals[s]) return; const o = meal(d.meals[s]); kcal += (Number(w.kcal) || 0) - o.kcal; p += (Number(w.p) || 0) - o.p; k++; });
+  return {kcal: Math.round(kcal), p: Math.round(p), k};
+}
+function swapNote(n){
+  const sw = G("f_d_" + n).swap || {}, d = DAYOF(n), L = {"sáng":"sáng","trưa":"trưa","xế":"xế","tối":"tối","khuya":"khuya"};
+  const a = Object.keys(sw).filter(k => sw[k] && sw[k].name).map(k => `bữa ${L[k]} Pum ăn ${sw[k].name}${sw[k].place ? " tại " + sw[k].place : ""} (khoảng ${sw[k].kcal} kcal)${sw[k].note ? ", " + sw[k].note : ""}`);
+  return a.length ? `Hôm nay ăn khác kế hoạch: ${a.join("; ")}. Chỉ để tham khảo, hãy xem clip thật để biết quay gì. ` : "";
+}
 function nowMin(){ const d = new Date(); return d.getHours()*60 + d.getMinutes(); }
 const tmin = t => { const [h, m] = t.split(":").map(Number); return h*60 + m; };
 
@@ -235,7 +246,7 @@ function vToday(r){
   </section>
   <aside class="t-side">
     <section class="card t-nums"><h2 class="h-sec disp">Con số hôm nay</h2><dl>
-      <div><dt>Ăn</dt><dd class="num">${num1(d.kcal)} kcal</dd></div><div><dt>Đạm</dt><dd class="num">${d.protein} g</dd></div>
+      <div><dt>Ăn</dt><dd class="num">${num1(foodOf(n).kcal)} kcal</dd></div><div><dt>Đạm</dt><dd class="num">${foodOf(n).p} g</dd></div>
       <div><dt>Bước chân</dt><dd class="num">${num1(d.steps)}</dd></div><div><dt>Tập</dt><dd class="num">${w.dur} phút</dd></div></dl>
       <a class="btn small ghost" href="#/tap/${n}">${esc(w.title)}</a></section>
     ${d.event ? `<section class="card t-ev"><h2 class="h-sec disp">${esc(d.event.name)}</h2><p>${esc(d.event.place)}</p><p class="muted">${esc(d.event.t)}–${esc(d.event.end)}${d.event.note ? " · " + esc(d.event.note) : ""}</p></section>` : ""}
@@ -324,8 +335,25 @@ function vTrain(r){
 }
 
 /* ---------- ĂN UỐNG ---------- */
+function swapForm(slot, n, w){
+  const opts = Object.entries(F.recipes).map(([k, m]) => `<option value="${k}">${esc(m.name)} · ${m.kcal} kcal · ${m.p} g đạm</option>`).join("");
+  return `<details class="f-ex f-swap"><summary>${w ? "Sửa món đã đổi" : "Hôm nay ăn món khác?"}</summary>
+    <label class="f">Chọn trong thực đơn của series<select id="sw-r-${slot}"><option value="">Chọn món…</option>${opts}</select></label>
+    <p class="muted small-t">Hoặc ăn ngoài, nhập tay (số ước tính thôi, không cần chính xác):</p>
+    <label class="f">Tên món<input id="sw-n-${slot}" value="${esc(w && w.mode==="e" ? w.name : "")}" placeholder="Ví dụ: Vịt luộc, gỏi vịt"></label>
+    <label class="f">Quán, giá<input id="sw-w-${slot}" value="${esc(w ? w.place||"" : "")}" placeholder="Tên quán, khoảng bao nhiêu tiền"></label>
+    <div class="row"><label class="f">Kcal ước tính<input id="sw-k-${slot}" inputmode="numeric" value="${w && w.mode==="e" ? w.kcal : ""}" placeholder="500"></label><label class="f">Đạm (g)<input id="sw-p-${slot}" inputmode="numeric" value="${w && w.mode==="e" ? w.p : ""}" placeholder="25"></label></div>
+    <label class="f">Vì sao đổi, hoặc quay được gì<input id="sw-t-${slot}" value="${esc(w ? w.note||"" : "")}" placeholder="Ví dụ: đi quay quán mới, có cảnh gỏi vịt"></label>
+    <div class="row"><button class="btn small" type="button" data-swsave="${slot}">Lưu món đã đổi</button>${w ? `<button class="btn small ghost" type="button" data-swundo="${slot}">Về món trong kế hoạch</button>` : ""}</div></details>`;
+}
 function mealCard(slot, code, n){
-  const m = meal(code), dn = (G("f_d_" + n).done || {});
+  const m0 = meal(code), w = swapOf(n, slot), dn = (G("f_d_" + n).done || {});
+  let m = m0;
+  if (w){
+    const rc = w.mode === "r" && F.recipes[w.code] ? meal(w.code) : null;
+    m = rc ? Object.assign({}, rc, {swapped:true}) : {type:"e", code:"swap", name:w.name, kcal:Number(w.kcal)||0, p:Number(w.p)||0, where:w.place||"Ăn ngoài", order:w.note||"", cost:"", swapped:true, custom:true, ing:[]};
+    code = rc ? w.code : "swap";
+  }
   const ok = !!dn["m_" + slot];
   const label = {"sáng":"Bữa sáng 9:45","trưa":"Bữa trưa","xế":"Bữa xế 13:40","tối":"Bữa tối","khuya":"Nếu đói lúc live"}[slot];
   let body = "";
@@ -333,12 +361,15 @@ function mealCard(slot, code, n){
     body = `<details class="f-ex"><summary>Nguyên liệu, nơi mua, cách nấu (${m.min} phút)</summary>
       ${m.ing.length?`<table class="f-tab"><thead><tr><th>Nguyên liệu</th><th>Lượng</th><th>Mua ở</th></tr></thead><tbody>${m.ing.map(([k,q]) => { const g = F.ing[k]; return `<tr><td>${esc(g.name)}</td><td class="num">${num1(q)} ${esc(g.u)}</td><td>${esc(F.places[g.where].name)}</td></tr>`; }).join("")}</tbody></table>`:""}
       <ol>${m.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>${m.tip?`<p><b>Mẹo:</b> ${esc(m.tip)}</p>`:""}</details>`;
+  } else if (m.custom){
+    body = `<p><b>Ở đâu:</b> ${esc(m.where)}</p>${m.order?`<p><b>Ghi chú:</b> ${esc(m.order)}</p>`:""}<p class="muted">Số kcal và đạm là Pum tự ước tính.</p>`;
   } else {
     body = `<p><b>Ở đâu:</b> ${esc(m.where)}</p><p><b>Gọi món:</b> ${esc(m.order)}</p><p class="muted">Giá ${esc(m.cost)} · ghi giá thật và tên quán vào ô dưới</p>`;
   }
+  body += `<p class="muted small-t">${w ? `Kế hoạch gốc: ${esc(m0.name)} · ${m0.kcal} kcal · ${m0.p} g đạm` : ""}</p>` + swapForm(slot, n, w);
   return `<li class="f-meal ${ok?"done":""}"><input type="checkbox" id="ml-${slot}" data-ml="${slot}" ${ok?"checked":""} aria-label="Đã ăn ${esc(m.name)}">
-    <div><div class="f-mealrow"><div class="f-mealpic">${ART.dish(code, m.ing || [])}</div><div><p class="kicker">${label}${m.type==="e"?' <span class="tag">Ăn ngoài</span>':""}</p><label for="ml-${slot}"><b>${esc(m.name)}</b></label>
-    <p class="spec">Khoảng ${m.kcal} kcal · ${m.p} g đạm</p></div></div>${F.rwhy[code]?`<p class="f-share"><b>Vì sao chọn:</b> ${esc(F.rwhy[code])}</p>`:""}${body}</div></li>`;
+    <div><div class="f-mealrow"><div class="f-mealpic">${ART.dish(code, m.ing || [])}</div><div><p class="kicker">${label}${m.swapped?' <span class="tag">Đã đổi</span>':""}${m.type==="e"?' <span class="tag">Ăn ngoài</span>':""}</p><label for="ml-${slot}"><b>${esc(m.name)}</b></label>
+    <p class="spec">Khoảng ${m.kcal} kcal · ${m.p} g đạm</p></div></div>${F.rwhy[code] && !m.custom?`<p class="f-share"><b>Vì sao chọn:</b> ${esc(F.rwhy[code])}</p>`:""}${body}</div></li>`;
 }
 function vFood(r){
   const n = curDay(r), d = DAYOF(n), rec = G("f_d_" + n);
@@ -347,7 +378,7 @@ function vFood(r){
   const byPlace = {}; shop.forEach(x => (byPlace[x.where] = byPlace[x.where] || []).push(x));
   let html = dayPick(r, n);
   html += `<section class="p-head">${dayHead(d, "Ăn uống")}<h1 class="disp t-pagetitle">Thực đơn ngày ${n}</h1>
-    <p class="lead"><b class="num">${num1(d.kcal)} kcal</b> · ${d.protein} g đạm. Mục tiêu mỗi ngày ${F.profile.kcal} kcal, ${F.profile.protein} đạm.</p></section>`;
+    <p class="lead"><b class="num">${num1(foodOf(n).kcal)} kcal</b> · ${foodOf(n).p} g đạm${foodOf(n).k?` (đã tính ${foodOf(n).k} món đổi)`:""}. Mục tiêu mỗi ngày ${F.profile.kcal} kcal, ${F.profile.protein} đạm.</p></section>`;
   html += `<div class="p-grid"><div class="p-main"><section class="card"><h2 class="h-sec disp">Các bữa trong ngày</h2><p class="muted">3 bữa chính và 1 bữa xế trước live. Không ăn vặt trong lúc live. Thứ Bảy có 1 bữa thả ga.</p>
     <ul class="f-meals">${["sáng","trưa","xế","tối","khuya"].map(s => mealCard(s, d.meals[s], n)).join("")}</ul>
     <label class="f">Ghi chú ăn uống (quán, giá thật, có ăn thêm gì)<textarea id="in-flog" rows="2">${esc(rec.flog||"")}</textarea></label>
@@ -368,7 +399,7 @@ function vContent(r){
   const n = curDay(r), d = DAYOF(n), c = G("f_c_" + n), sh = c.shots || {}, tk = c.tk || {};
   const shots = d.timeline.map((t, i) => [i, t]).filter(([i, t]) => t.film), shotN = shots.filter(([i]) => sh[i]).length;
   const special = ["checkin","final","milestone"].includes(d.flag) || n === 1;
-  const ask = `Dựng tập "${d.yt.title}" (YouTube ${d.yt.len}) và ${d.tiktok.length} clip TikTok cho series ${F.series}. Clip của Pum ở: ${c.drive || "[dán link thư mục Google Drive]"}. Theo khung: ${d.yt.parts.join(" / ")}. Không làm thon người, chấm ${special?"9":"8"}/10 trước khi gửi.`;
+  const ask = `Dựng tập "${d.yt.title}" (YouTube ${d.yt.len}) và ${d.tiktok.length} clip TikTok cho series ${F.series}. Clip của Pum ở: ${c.drive || "[dán link thư mục Google Drive]"}. Theo khung: ${d.yt.parts.join(" / ")}. ${swapNote(n)}Không làm thon người, chấm ${special?"9":"8"}/10 trước khi gửi.`;
   let html = dayPick(r, n);
   html += `<section class="p-head">${dayHead(d, "Nội dung")}<h1 class="disp t-pagetitle">${esc(d.yt.title)}</h1>
     <p class="lead">YouTube ${esc(d.yt.len)} · ${d.tiktok.length} clip TikTok · đã quay ${shotN}/${shots.length} cảnh</p>
@@ -557,6 +588,17 @@ function bind(v, r){
   });
   v.querySelectorAll("[data-delm]").forEach(b => b.onclick = () => { if (confirm("Xoá số đo ngày này?")) drop("f_m_" + b.dataset.delm); });
   v.querySelectorAll("[data-savelog]").forEach(b => b.onclick = () => put("f_d_" + n, {wlog: val("in-wlog")}).then(() => toast("Đã lưu")));
+  v.querySelectorAll("[data-swsave]").forEach(b => b.onclick = () => {
+    const slot = b.dataset.swsave, rk = val("sw-r-" + slot), nm = val("sw-n-" + slot).trim();
+    let o;
+    if (rk && F.recipes[rk]) o = {mode:"r", code:rk, name:F.recipes[rk].name, kcal:F.recipes[rk].kcal, p:F.recipes[rk].p, place:val("sw-w-" + slot), note:val("sw-t-" + slot)};
+    else if (nm){ const k = Number(val("sw-k-" + slot).replace(",", ".")), pp = Number(val("sw-p-" + slot).replace(",", ".")) || 0; if (!k || k < 50 || k > 2500){ toast("Nhập kcal ước tính, khoảng 50 đến 2.500."); return; } o = {mode:"e", name:nm, kcal:Math.round(k), p:Math.round(pp), place:val("sw-w-" + slot), note:val("sw-t-" + slot)}; }
+    else { toast("Chọn một món hoặc nhập tên món ăn ngoài."); return; }
+    o.at = new Date().toISOString();
+    const swap = Object.assign({}, G("f_d_" + n).swap || {}); swap[slot] = o;
+    put("f_d_" + n, {swap}).then(() => toast("Đã đổi món, số của ngày tự cập nhật"));
+  });
+  v.querySelectorAll("[data-swundo]").forEach(b => b.onclick = () => { const swap = Object.assign({}, G("f_d_" + n).swap || {}); delete swap[b.dataset.swundo]; put("f_d_" + n, {swap}).then(() => toast("Đã về món trong kế hoạch")); });
   v.querySelectorAll("[data-saveflog]").forEach(b => b.onclick = () => put("f_d_" + n, {flog: val("in-flog")}).then(() => toast("Đã lưu")));
   v.querySelectorAll("[data-savec]").forEach(b => b.onclick = () => { const tk = {}; DAYOF(n).tiktok.forEach((t, i) => { tk[i] = val("in-tk" + i); }); put("f_c_" + n, {drive: val("in-drive"), yt: val("in-yt"), tk}).then(() => toast("Đã lưu")); });
   ["in-yt"].concat(DAYOF(n).tiktok.map((t, i) => "in-tk" + i)).forEach(id => { const el = document.getElementById(id); if (el) el.onchange = () => { const tk = Object.assign({}, G("f_c_" + n).tk || {}); DAYOF(n).tiktok.forEach((t, i) => { tk[i] = val("in-tk" + i); }); put("f_c_" + n, {yt: val("in-yt"), tk}, true).then(() => toast("Đã lưu link")); }; });
