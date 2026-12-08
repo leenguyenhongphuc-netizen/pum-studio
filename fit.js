@@ -123,56 +123,132 @@ function dayHead(d, label){
   return `<p class="kicker">${esc(label)} · ${esc(d.dow)} ${dateVN(d.date)} · tuần ${d.week}${flag?` <span class="tag soft">${flag}</span>`:""}</p>`;
 }
 
+/* ---------- lời chào, nhắc việc, tổng kết (chỉ trong thời gian series 23/12 – 6/2) ---------- */
+const inProject = () => { const r = realDay(); return r >= -15 && r <= 46; };
+function part(h){ return h < 5 ? "khuya" : h < 10 ? "sáng" : h < 12 ? "gần trưa" : h < 14 ? "trưa" : h < 17 ? "chiều" : h < 20 ? "chiều tối" : "tối"; }
+function greeting(){
+  const h = new Date().getHours(), p = part(h);
+  return {"khuya":"Khuya rồi, Pum ngủ thôi", "sáng":"Chào buổi sáng, Pum", "gần trưa":"Gần trưa rồi, Pum", "trưa":"Buổi trưa nè, Pum",
+          "chiều":"Chiều nay Pum live tới 17:00", "chiều tối":"Chiều tối rồi, Pum", "tối":"Tối nay Pum live tới 24:00"}[p];
+}
+function dayStats(n){
+  const d = DAYOF(n), dn = G("f_d_" + n).done || {}, c = G("f_c_" + n);
+  const tl = d.timeline, done = tl.filter((t, i) => dn["t"+i]).length;
+  const trainI = tl.findIndex(t => t.ref === "workout");
+  const meals = ["sáng","trưa","xế","tối"], mealDone = meals.filter((m, i) => dn["m_" + m] || tl.some((t, j) => t.ref === m && dn["t"+j])).length;
+  const shots = tl.filter(t => t.film), shotDone = shots.filter((t) => (c.shots || {})[tl.indexOf(t)]).length;
+  const nm = nowMin(), isToday = n === realDay();
+  const overdue = tl.map((t, i) => [t, i]).filter(([t, i]) => !dn["t"+i] && isToday && t.t !== "00:00" && tmin(t.end || t.t) + 20 < nm && !["live","life"].includes(t.kind));
+  const next = tl.findIndex((t, i) => !dn["t"+i] && (!isToday || tmin(t.end || t.t) >= nm || t.t === "00:00"));
+  return {d, done, total: tl.length, pct: Math.round(done / tl.length * 100), trained: trainI >= 0 ? !!dn["t"+trainI] : null, mealDone, shots: shots.length, shotDone, overdue, next};
+}
+function verdict(s){
+  if (s.pct >= 100) return `Đủ hết ${s.total} việc. Ngày ${s.d.n} xong gọn gàng.`;
+  if (s.pct >= 75) return `Còn ${s.total - s.done} việc nữa là đủ. Gần lắm rồi.`;
+  if (s.pct >= 40) return `Mới được một nửa. Việc nào bỏ thì ghi lý do vào ghi chú để mai tính lại.`;
+  return `Hôm nay lỡ nhịp. Không sao, mai bắt đầu lại từ bữa sáng là được.`;
+}
+function summaryCard(n, title){
+  const s = dayStats(n);
+  const row = (l, v, ok) => `<li class="${ok ? "ok" : ""}"><span>${l}</span><b>${v}</b></li>`;
+  return `<section class="card t-sum"><h2 class="h-sec disp">${esc(title)}</h2>
+    <p class="t-verdict">${esc(verdict(s))}</p>
+    <ul class="t-sumlist">
+      ${row("Việc trong ngày", `${s.done}/${s.total}`, s.done === s.total)}
+      ${s.trained !== null ? row("Buổi tập", s.trained ? "Xong" : "Chưa", s.trained) : ""}
+      ${row("Bữa ăn theo kế hoạch", `${s.mealDone}/4`, s.mealDone === 4)}
+      ${row("Cảnh đã quay", `${s.shotDone}/${s.shots}`, s.shotDone === s.shots)}
+    </ul></section>`;
+}
+function greetSheet(){
+  if (!inProject() || route().k !== "hom-nay") return;
+  const h = new Date().getHours(), key = "greet:" + todayISO() + ":" + part(h);
+  if (LS.get(key, false)) return; LS.set(key, true);
+  const r = realDay();
+  let body = "";
+  if (r < 1){
+    const left = F.prep.filter(p => !G("f_a_" + p.id).done);
+    body = `<p class="lead">Còn ${1 - r} ngày tới Ngày 1. ${left.length ? `Còn ${left.length} việc chuẩn bị:` : "Đã chuẩn bị xong hết."}</p>
+      ${left.length ? `<ul class="t-left">${left.slice(0, 4).map(p => `<li>${esc(p.text)}</li>`).join("")}</ul>` : ""}`;
+  } else if (r <= 45){
+    const s = dayStats(r);
+    if (h < 10 && r > 1){ const y = dayStats(r - 1); body += `<p class="t-yday">Hôm qua: xong ${y.done}/${y.total} việc${y.trained ? ", có tập" : y.trained === false ? ", chưa tập" : ""}.</p>`; }
+    body += `<p class="lead">Ngày ${r}: ${esc(s.d.title)}</p>`;
+    if (s.overdue.length) body += `<p><b>Còn ${s.overdue.length} việc đã qua giờ mà chưa tick:</b></p><ul class="t-left">${s.overdue.slice(0, 4).map(([t]) => `<li><b>${esc(t.t)}</b> ${esc(t.text)}</li>`).join("")}</ul>`;
+    else if (s.next >= 0){ const t = s.d.timeline[s.next]; body += `<p>Việc tiếp theo: <b>${esc(t.t)} · ${esc(t.text)}</b></p>`; }
+    if (h >= 21 || h < 5) body += `<p class="t-verdict">${esc(verdict(s))}</p>`;
+  } else if (r === 46){
+    body = `<p class="lead">Mùng 1 Tết rồi. 45 ngày đã xong, giờ là lúc mặc đồ Tết.</p>`;
+  }
+  if (!body) return;
+  const sh = $("#sheet"), bg = $("#sheetBg");
+  sh.innerHTML = `<div class="in t-greet"><button class="btn small ghost close" type="button" data-close>Đóng</button>
+    <p class="t-hi">${esc(greeting())}</p>${body}
+    <div class="row f-mt"><button class="btn rose" type="button" data-close>Xem lịch hôm nay</button></div></div>`;
+  sh.classList.add("open", "greet"); bg.classList.add("open");
+  const close = () => { sh.classList.remove("open", "greet"); bg.classList.remove("open"); };
+  sh.querySelectorAll("[data-close]").forEach(b => b.onclick = close); bg.onclick = close;
+}
+
 /* ---------- HÔM NAY ---------- */
+const PARTS = [["Buổi sáng", 0, 690], ["Buổi trưa", 690, 840], ["Chiều", 840, 1140], ["Tối", 1140, 1500]];
+function tlItem(t, i, dn, nextI, n){
+  const ok = !!dn["t"+i];
+  const link = t.ref === "workout" ? `#/tap/${n}` : (["sáng","trưa","xế","tối"].includes(t.ref) ? `#/an/${n}` : "");
+  return `<li class="k-${t.kind} ${ok?"done":""} ${i===nextI?"is-next":""}" id="tli-${i}">
+    <input type="checkbox" id="tl-${i}" data-tl="${i}" ${ok?"checked":""} aria-label="Đã xong: ${esc(t.text)}">
+    <span class="t num">${esc(t.t)}${t.end?`<small>–${esc(t.end)}</small>`:""}</span>
+    <div class="b"><label for="tl-${i}"><b>${esc(t.text)}</b>${t.detail?`<span class="d">${esc(t.detail)}</span>`:""}${t.film?`<span class="film">Quay: ${esc(t.film)}</span>`:""}</label>
+      <div class="t-acts">${guide(t.g)}${link?`<a class="t-open" href="${link}">${t.ref === "workout" ? "Xem giáo án" : "Xem món"} →</a>`:""}</div></div></li>`;
+}
 function vToday(r){
-  const n = curDay(r), d = DAYOF(n), real = realDay(), before = real < 1;
+  const n = curDay(r), d = DAYOF(n), real = realDay(), before = real < 1, isToday = n === real;
   const dn = G("f_d_" + n).done || {};
-  const isToday = n === real;
-  const nm = nowMin();
-  let nextI = -1;
-  if (isToday) nextI = d.timeline.findIndex((t, i) => !dn["t"+i] && (tmin(t.end || t.t) >= nm || t.t === "00:00"));
-  const doneN = d.timeline.filter((t, i) => dn["t"+i]).length;
-  const w = d.workout;
-  const pw = F.products[d.productWeek - 1];
+  const s = dayStats(n), nextI = isToday ? s.next : -1;
+  const w = d.workout, pw = F.products[d.productWeek - 1];
+  const h = new Date().getHours();
   let html = dayPick(r, n);
-  html += `<section class="f-hero">
-    <div>${dayHead(d, isToday ? "Hôm nay" : (before && n === 1 ? "Xem trước" : "Ngày"))}
-      <h1 class="disp h-hero">Ngày ${n}<span class="of">/45</span></h1>
-      <p class="lead">${esc(d.title)}</p>
-      <div class="progress" aria-label="Đã xong ${doneN}/${d.timeline.length} việc"><i style="width:${Math.round(doneN/d.timeline.length*100)}%"></i></div>
-      <p class="muted small-t">Đã xong ${doneN}/${d.timeline.length} việc · ${toTet() > 0 ? `còn ${toTet()} ngày đến mùng 1 Tết` : "Chúc mừng năm mới"}</p>
+  html += `<section class="t-head">
+    <div>
+      <p class="t-hi">${isToday ? esc(greeting()) : before && n === 1 ? `Còn ${1 - real} ngày nữa bắt đầu` : `${esc(d.dow)} ${dateVN(d.date)}`}</p>
+      <h1 class="disp t-day">Ngày ${n}<span>/45</span></h1>
+      <p class="t-title">${esc(d.title)}</p>
     </div>
-    <div class="f-kpis">
-      <div><b class="num">${num1(d.kcal)}</b><span>kcal dự kiến</span></div>
-      <div><b class="num">${d.protein} g</b><span>đạm</span></div>
-      <div><b class="num">${num1(d.steps)}</b><span>bước</span></div>
-      <div><b class="num">${w.dur}′</b><span>${esc(w.title.split(":")[0])}</span></div>
-    </div></section>`;
+    <div class="t-stamp" aria-label="Đếm ngược tới Tết"><b class="num">${Math.max(0, Math.round((new Date(F.tet+"T00:00:00") - new Date(d.date+"T00:00:00"))/864e5))}</b><span>ngày nữa<br>tới Tết</span></div>
+  </section>
+  <div class="t-prog"><div class="progress"><i style="width:${s.pct}%"></i></div><span class="small-t">Đã xong ${s.done}/${s.total} việc</span></div>`;
+  if (isToday && s.next >= 0){
+    const t = d.timeline[s.next];
+    html += `<section class="t-now">
+      <p class="t-nowlab">${s.overdue.length ? `Còn ${s.overdue.length} việc đã qua giờ · việc tiếp theo` : "Việc tiếp theo"}</p>
+      <h2 class="t-nowtitle"><span class="num">${esc(t.t)}</span> ${esc(t.text)}</h2>
+      ${t.detail ? `<p class="t-nowd">${esc(t.detail)}</p>` : ""}
+      <div class="t-nowbtns"><button class="btn rose" type="button" data-donenow="${s.next}">Xong việc này</button><a class="btn ghost" href="#tli-${s.next}" data-jump="${s.next}">Xem cách làm</a></div>
+      ${s.overdue.length ? `<p class="t-over">Chưa tick: ${s.overdue.slice(0,3).map(([x, i]) => `<a href="#tli-${i}" data-jump="${i}">${esc(x.t)} ${esc(x.text.split(":")[0])}</a>`).join(" · ")}</p>` : ""}
+    </section>`;
+  }
   if (before) html += prepCard();
-  html += `<div class="f-today3">
-    ${d.event?`<section class="card f-ev"><p class="kicker">Sự kiện ở Buôn Mê</p><h3>${esc(d.event.name)}</h3><p>${esc(d.event.place)} · ${esc(d.event.t)}–${esc(d.event.end)}</p>${d.event.note?`<p class="muted">${esc(d.event.note)}</p>`:""}</section>`:""}
-    <section class="card"><p class="kicker">Chuyện của Pum hôm nay</p><h3>${esc(d.story)}?</h3><p class="muted">Kể khi đi bộ chiều, 1–2 phút, giọng tự nhiên.</p></section>
-    <section class="card"><p class="kicker">Review lồng ghép · ${esc(d.review.item)}</p><p>${esc(d.review.line)}</p></section></div>`;
-  if (["checkin","final","special"].includes(d.flag)) html += measureForm(d.date, n === 1 ? "Số đo Ngày 1 (mốc so sánh)" : `Check-in Ngày ${n}`);
-  html += `<section class="card"><div class="sec-head"><h2 class="h-sec disp">Lịch trong ngày</h2><span class="muted">Live 14:00–17:00 và 20:00–24:00</span></div>
-    <ol class="f-tl">${d.timeline.map((t, i) => {
-      const ok = !!dn["t"+i], nx = i === nextI;
-      const link = t.ref === "workout" ? `#/tap/${n}` : (["sáng","trưa","xế","tối"].includes(t.ref) ? `#/an/${n}` : "");
-      return `<li class="k-${t.kind} ${ok?"done":""} ${nx?"is-next":""}">
-        <input type="checkbox" id="tl-${i}" data-tl="${i}" ${ok?"checked":""} aria-label="Đã xong: ${esc(t.text)}">
-        <span class="t num">${esc(t.t)}${t.end?`<small>–${esc(t.end)}</small>`:""}</span>
-        <div class="b"><label for="tl-${i}"><span class="kind">${KIND[t.kind]||""}</span><b>${esc(t.text)}</b>${t.detail?`<span class="d">${esc(t.detail)}</span>`:""}${t.film?`<span class="film">Quay: ${esc(t.film)}</span>`:""}</label>${guide(t.g)}</div>
-        ${link?`<a class="btn small ghost" href="${link}">Xem</a>`:""}${nx?`<span class="nowtag">Tiếp theo</span>`:""}</li>`; }).join("")}</ol></section>`;
-  html += `<div class="grid2 f-g">
-    <a class="card f-link" href="#/tap/${n}"><p class="kicker">Buổi tập</p><h3>${esc(w.title)}</h3><p class="muted">${esc(w.where)} · ${w.dur} phút · ${w.blocks.length} phần</p></a>
-    <a class="card f-link" href="#/an/${n}"><p class="kicker">Ăn uống</p><h3>${num1(d.kcal)} kcal · ${d.protein} g đạm</h3><p class="muted">${["sáng","trưa","xế","tối"].map(k => esc(meal(d.meals[k]).name)).join(" · ")}</p></a>
-    <a class="card f-link" href="#/noi-dung/${n}"><p class="kicker">Nội dung hôm nay</p><h3>${esc(d.yt.title)}</h3><p class="muted">YouTube ${esc(d.yt.len)} · ${d.tiktok.length} clip TikTok</p></a>
-    <a class="card f-link" href="#/mua-sam"><p class="kicker">Đồ tuần ${pw.wk}</p><h3>${esc(pw.title)}</h3><p class="muted">${pw.items.map(x => esc(x.name)).join(" · ")}</p></a>
-  </div>`;
+  if (["checkin","final","special"].includes(d.flag)) html += measureForm(d.date, n === 1 ? "Số đo Ngày 1" : `Cân đo Ngày ${n}`);
+  if ((isToday && (h >= 21 || h < 5)) || n < real) html += summaryCard(n, n < real ? `Ngày ${n} đã qua` : "Tổng kết hôm nay");
+  html += `<div class="t-grid"><section class="card t-plan"><h2 class="h-sec disp">Lịch ngày ${n}</h2><p class="muted">Live 14:00–17:00 và 20:00–24:00. Bấm ô vuông khi xong, mở "Cách làm" để xem từng bước.</p>
+    ${PARTS.map(([lab, a, b]) => { const items = d.timeline.map((t, i) => [t, i]).filter(([t]) => { const m = t.t === "00:00" ? 1440 : tmin(t.t); return m >= a && m < b; });
+      return items.length ? `<h3 class="t-part">${lab}</h3><ol class="f-tl">${items.map(([t, i]) => tlItem(t, i, dn, nextI, n)).join("")}</ol>` : ""; }).join("")}
+  </section>
+  <aside class="t-side">
+    <section class="card t-nums"><h2 class="h-sec disp">Con số hôm nay</h2><dl>
+      <div><dt>Ăn</dt><dd class="num">${num1(d.kcal)} kcal</dd></div><div><dt>Đạm</dt><dd class="num">${d.protein} g</dd></div>
+      <div><dt>Bước chân</dt><dd class="num">${num1(d.steps)}</dd></div><div><dt>Tập</dt><dd class="num">${w.dur} phút</dd></div></dl>
+      <a class="btn small ghost" href="#/tap/${n}">${esc(w.title)}</a></section>
+    ${d.event ? `<section class="card t-ev"><h2 class="h-sec disp">${esc(d.event.name)}</h2><p>${esc(d.event.place)}</p><p class="muted">${esc(d.event.t)}–${esc(d.event.end)}${d.event.note ? " · " + esc(d.event.note) : ""}</p></section>` : ""}
+    <section class="card"><h2 class="h-sec disp">Chuyện kể hôm nay</h2><p class="t-q">${esc(d.story)}?</p><p class="muted">Kể lúc đi bộ chiều, 1–2 phút.</p></section>
+    <section class="card"><h2 class="h-sec disp">Đồ đang dùng</h2><p><b>${esc(d.review.item)}</b> · tuần ${pw.wk}: ${esc(pw.title.toLowerCase())}</p><p class="muted">${esc(d.review.line)}</p><a class="btn small ghost" href="#/mua-sam">Chấm điểm</a></section>
+    <section class="card"><h2 class="h-sec disp">Lên video</h2><p><b>${esc(d.yt.title)}</b></p><p class="muted">YouTube ${esc(d.yt.len)} · ${d.tiktok.length} clip TikTok</p><a class="btn small ghost" href="#/noi-dung/${n}">Kịch bản và dựng</a></section>
+  </aside></div>`;
   if (n === 45) html += `<section class="card notice-c"><h3>${esc(F.tet1.title)}</h3><p>${esc(F.tet1.text)}</p></section>`;
   html += pager(r, n);
   return html;
 }
+
 const ART = window.PUMART || {ex:()=>"", shot:()=>"", measure:()=>"", dish:()=>"", scene:()=>""};
 const say = t => `<span class="sayline">${esc(t)}</span>${window.PUMDECB ? ` <button type="button" class="f-tts" data-say="${esc(t)}" aria-label="Nghe đoạn này">▶ Nghe</button>` : ""}`;
 function guide(g){
@@ -181,16 +257,16 @@ function guide(g){
   let h = "";
   if (g.scene || g.dish) h += `<div class="gpics">${g.scene ? ART.scene(g.scene) : ""}${g.dish ? ART.dish(g.dish, ((F.recipes[g.dish]||{}).ing)||[]) : ""}</div>`;
   if (g.pic === "measure") h += ART.measure();
-  if (g.steps && g.steps.length) h += `<p class="gh">Làm từng bước</p><ol class="gsteps">${li(g.steps.filter(Boolean))}</ol>`;
+  if (g.steps && g.steps.length) h += `<p class="gh">Các bước</p><ol class="gsteps">${li(g.steps.filter(Boolean))}</ol>`;
   if (g.ex && g.ex.length) h += `<p class="gh">Các bài chính</p><div class="gex">${g.ex.map(k => `<figure>${ART.ex(k)}<figcaption>${esc((F.ex[k]||{}).name||k)}</figcaption></figure>`).join("")}</div>`;
   if (g.shot) h += `<p class="gh">Quay thế nào</p><div class="gshot">${ART.shot(g.shot)}<p>${esc(F.shots[g.shot]||"")}</p></div>`;
   if (g.why) h += `<p class="gh">Vì sao chọn</p><p>${esc(g.why)}</p>`;
   if (g.say && g.say.length) h += `<p class="gh">Nói tại chỗ</p><ul class="gsay">${g.say.map(x => `<li>${say(x)}</li>`).join("")}</ul>`;
-  if (g.vo) h += `<p class="gh">Lồng tiếng (thu tối)</p><p class="gvo">${say(g.vo)}</p>`;
-  if (g.story) h += `<p class="gh">Chuyện của Pum hôm nay</p><p class="gvo">${esc(g.story)}?</p>`;
-  if (g.review) h += `<p class="gh">Review lồng ghép</p><p>${esc(g.review)}</p>`;
+  if (g.vo) h += `<p class="gh">Lồng tiếng, thu buổi tối</p><p class="gvo">${say(g.vo)}</p>`;
+  if (g.story) h += `<p class="gh">Chuyện kể hôm nay</p><p class="gvo">${esc(g.story)}?</p>`;
+  if (g.review) h += `<p class="gh">Nói về đồ đang dùng</p><p>${esc(g.review)}</p>`;
   if (g.note) h += `<p class="muted">${esc(g.note)}</p>`;
-  return `<details class="f-guide"><summary>Hướng dẫn từng bước</summary><div class="gin">${h}</div></details>`;
+  return `<details class="f-guide"><summary>Cách làm</summary><div class="gin">${h}</div></details>`;
 }
 function prepCard(){
   const done = F.prep.filter(p => G("f_a_" + p.id).done).length;
@@ -223,10 +299,10 @@ function vTrain(r){
   const P = {1:"Chặng 1 (tuần 1–2): làm quen, tạ nhẹ, học đúng tư thế", 2:"Chặng 2 (tuần 3–4): tăng tạ 5–10% khi làm đủ số lần đúng tư thế", 3:"Chặng 3 (tuần 5–6): giữ tạ, tăng số hiệp, chạy liền 30 phút"}[d.phase];
   const pl = w.place ? F.places[w.place] : null;
   let html = dayPick(r, n);
-  html += `<section class="f-hero one">${dayHead(d, "Tập luyện")}<h1 class="disp h-sec-big">${esc(w.title)}</h1>
+  html += `<section class="f-hero one">${dayHead(d, "Tập luyện")}<h1 class="disp t-pagetitle">${esc(w.title)}</h1>
     <p class="lead">${esc(w.where)} · khoảng ${w.dur} phút</p><p class="muted">${esc(P)}</p>
     ${pl?`<p class="chip">${esc(pl.name)} · ${esc(pl.addr)}</p>`:""}</section>`;
-  html += `<section class="card"><div class="sec-head"><h2 class="h-sec disp">Giáo án</h2><span class="muted">Bấm ô vuông khi xong từng phần</span></div>
+  html += `<section class="card"><div class="sec-head"><h2 class="h-sec disp">Bài tập hôm nay</h2><span class="muted">Bấm ô vuông khi xong từng bài</span></div>
     <ol class="f-blocks">${w.blocks.map((b, i) => { const e = F.ex[b.ex] || {}; const ok = !!dn["w"+i];
       const spec = [b.sets && b.sets !== "1" ? `${esc(b.sets)}${/vòng/.test(b.sets)?"":" hiệp"}` : "", esc(b.reps), b.rest && b.rest !== "–" ? `nghỉ ${esc(b.rest)}` : ""].filter(Boolean).join(" · ");
       return `<li class="${ok?"done":""}"><input type="checkbox" id="wb-${i}" data-wb="${i}" ${ok?"checked":""} aria-label="Xong ${esc(e.name||b.ex)}">
@@ -268,10 +344,10 @@ function vFood(r){
   const total = shop.reduce((a, x) => a + x.cost, 0);
   const byPlace = {}; shop.forEach(x => (byPlace[x.where] = byPlace[x.where] || []).push(x));
   let html = dayPick(r, n);
-  html += `<section class="f-hero one">${dayHead(d, "Ăn uống")}<h1 class="disp h-hero">${num1(d.kcal)} <span class="of">kcal</span></h1>
-    <p class="lead">${d.protein} g đạm · mục tiêu ${F.profile.kcal} kcal, ${F.profile.protein} đạm</p>
+  html += `<section class="f-hero one">${dayHead(d, "Ăn uống")}<h1 class="disp t-pagetitle">Thực đơn ngày ${n}</h1>
+    <p class="lead"><b class="num">${num1(d.kcal)} kcal</b> · ${d.protein} g đạm. Mục tiêu mỗi ngày ${F.profile.kcal} kcal, ${F.profile.protein} đạm.</p>
     <p class="muted">Ăn đủ 3 bữa chính và 1 bữa xế trước live. Không ăn vặt trong lúc live. Thứ Bảy có 1 bữa thả ga.</p></section>`;
-  html += `<section class="card"><h2 class="h-sec disp">Thực đơn Ngày ${n}</h2><ul class="f-meals">${["sáng","trưa","xế","tối","khuya"].map(s => mealCard(s, d.meals[s], n)).join("")}</ul>
+  html += `<section class="card"><h2 class="h-sec disp">Các bữa trong ngày</h2><ul class="f-meals">${["sáng","trưa","xế","tối","khuya"].map(s => mealCard(s, d.meals[s], n)).join("")}</ul>
     <label class="f">Ghi chú ăn uống (quán, giá thật, có ăn thêm gì)<textarea id="in-flog" rows="2">${esc(rec.flog||"")}</textarea></label>
     <button class="btn ghost small" type="button" data-saveflog="${n}">Lưu ghi chú</button></section>`;
   html += `<section class="card"><div class="sec-head"><h2 class="h-sec disp">Đi chợ tuần ${wk}</h2><span class="muted">Ước tính ${vnd(total)}</span></div>
@@ -291,7 +367,7 @@ function vContent(r){
   const shots = d.timeline.map((t, i) => [i, t]).filter(([i, t]) => t.film);
   const ask = `Dựng tập "${d.yt.title}" (YouTube ${d.yt.len}) và ${d.tiktok.length} clip TikTok cho series ${F.series}. Clip của Pum ở: ${c.drive || "[dán link thư mục Google Drive]"}. Theo khung: ${d.yt.parts.join(" / ")}. Không làm thon người, chấm ${["checkin","final","milestone"].includes(d.flag)||n===1?"9":"8"}/10 trước khi gửi.`;
   let html = dayPick(r, n);
-  html += `<section class="f-hero one">${dayHead(d, "Nội dung")}<h1 class="disp h-sec-big">${esc(d.yt.title)}</h1>
+  html += `<section class="f-hero one">${dayHead(d, "Nội dung")}<h1 class="disp t-pagetitle">${esc(d.yt.title)}</h1>
     <p class="lead">YouTube ${esc(d.yt.len)} · ${d.tiktok.length} clip TikTok (30 giây – 3 phút)</p>
     <p class="muted">Pum gắn clip trước 22:00; AI dựng trong đêm; đăng YouTube sáng hôm sau. Tập ngày thường đạt 8/10 là đăng, tập đặc biệt cần 9/10.</p>
     <div class="row f-mt"><a class="btn rose" href="dung.html#/san-xuat/${100 + n}">Mở Quay & dựng Ngày ${n}</a><span class="muted">Kịch bản từng cảnh, tải video lên Drive, gửi AI, duyệt bản nháp, bộ đăng bài</span></div></section>`;
@@ -443,8 +519,8 @@ document.addEventListener("click", async e => {
 /* ---------- gắn sự kiện ---------- */
 function softProgress(n){
   const d = DAYOF(n), dn = G("f_d_" + n).done || {}, k = d.timeline.filter((t, i) => dn["t"+i]).length;
-  const bar = document.querySelector(".f-hero .progress i"); if (bar) bar.style.width = Math.round(k/d.timeline.length*100) + "%";
-  const tx = document.querySelector(".f-hero .small-t"); if (tx) tx.firstChild.textContent = tx.firstChild.textContent.replace(/Đã xong \d+\//, `Đã xong ${k}/`);
+  const bar = document.querySelector(".t-prog .progress i"); if (bar) bar.style.width = Math.round(k/d.timeline.length*100) + "%";
+  const tx = document.querySelector(".t-prog .small-t"); if (tx) tx.textContent = `Đã xong ${k}/${d.timeline.length} việc`;
   const b = document.querySelector(`.daypick [data-day="${n}"] i`); if (b) b.style.setProperty("--p", Math.round(k/d.timeline.length*100) + "%");
 }
 function copy(t){ (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Đã chép"), () => { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); try{ document.execCommand("copy"); toast("Đã chép"); }catch(e){ toast("Chưa chép được"); } a.remove(); }); }
@@ -455,8 +531,10 @@ function bind(v, r){
   const cur = v.querySelector('.daypick [aria-pressed="true"]'); if (cur) cur.scrollIntoView({inline:"center", block:"nearest"});
   const tick = (key) => c => { const rec = G("f_d_" + n); const done = Object.assign({}, rec.done || {}); done[key(c)] = c.checked;
     const li = c.closest("li"); if (li) li.classList.toggle("done", c.checked);
-    put("f_d_" + n, {done}, true).then(() => { if (c.dataset.tl != null) softProgress(n); }); };
+    put("f_d_" + n, {done}, true).then(() => { if (c.dataset.tl != null){ softProgress(n); if (document.querySelector(".t-now")) render(true); } }); };
   v.querySelectorAll("[data-tl]").forEach(c => c.onchange = () => tick(x => "t" + x.dataset.tl)(c));
+  v.querySelectorAll("[data-donenow]").forEach(b => b.onclick = () => { const i = b.dataset.donenow; const done = Object.assign({}, G("f_d_" + n).done || {}); done["t" + i] = true; put("f_d_" + n, {done}).then(() => toast("Xong một việc")); });
+  v.querySelectorAll("[data-jump]").forEach(a => a.onclick = e => { e.preventDefault(); const li = document.getElementById("tli-" + a.dataset.jump); if (!li) return; const g = li.querySelector("details.f-guide"); if (g) g.open = true; li.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); });
   v.querySelectorAll("[data-wb]").forEach(c => c.onchange = () => tick(x => "w" + x.dataset.wb)(c));
   v.querySelectorAll("[data-ml]").forEach(c => c.onchange = () => tick(x => "m_" + x.dataset.ml)(c));
   v.querySelectorAll("[data-aff]").forEach(c => c.onchange = () => { const li = c.closest("li"); if (li) li.classList.toggle("done", c.checked); put("f_a_" + c.dataset.aff, {done:c.checked}, true); });
@@ -483,3 +561,5 @@ function bind(v, r){
 }
 
 boot();
+setTimeout(greetSheet, 900);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(greetSheet, 600); });
