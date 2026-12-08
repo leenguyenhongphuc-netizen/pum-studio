@@ -3,6 +3,7 @@
 const SB = "https://lpiwmdomdzebzhmxzesn.supabase.co", KEY = "sb_publishable_6H1om-emHz6RrLBy1guQfg_PfGyseKE", SALT = "60370fbbacf66f1f564f02b04b4a86ad", ITER = 310000;
 const hex = h => new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
 let PASS = null, AES = null;
+const CFG = Object.assign({data:"trip.enc", app:"app.js", target:"2026-12-07T00:00:00", sub:"Còn {n} ngày nữa là bay"}, window.PUMCFG || {});
 async function rpc(fn, args){
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, {method:"POST", headers:{"apikey":KEY, "Content-Type":"application/json"}, body:JSON.stringify(args)});
   if (!r.ok){ const e = new Error("rpc " + r.status); e.status = r.status; throw e; }
@@ -56,11 +57,11 @@ async function enter(p, remember){
   const ok = await rpc("pum_check", {p});
   if (!ok) return false;
   PASS = p; AES = await deriveKey(p);
-  const r = await fetch("trip.enc?v=" + window.PUMV); const js = await dec(await r.arrayBuffer());
+  const r = await fetch(CFG.data + "?v=" + window.PUMV); const js = await dec(await r.arrayBuffer());
   (new Function(js))();
   if (remember){ try{ localStorage.setItem("pum:pass", p); }catch(_){} }
   document.getElementById("gate").classList.add("hide");
-  const s = document.createElement("script"); s.src = "app.js?v=" + window.PUMV; document.body.appendChild(s);
+  const s = document.createElement("script"); s.src = CFG.app + "?v=" + window.PUMV; document.body.appendChild(s);
   pollTimer = setInterval(() => { if (!document.hidden) poll(); }, 10000);
   return true;
 }
@@ -75,7 +76,7 @@ form.onsubmit = async ev => {
 };
 const eye = document.getElementById("gateEye"), pin = document.getElementById("gatePass");
 eye.onclick = () => { const show = pin.type === "password"; pin.type = show ? "text" : "password"; eye.textContent = show ? "Ẩn" : "Hiện"; eye.setAttribute("aria-label", show ? "Ẩn mật khẩu" : "Hiện mật khẩu"); pin.focus(); };
-(() => { const n = Math.round((new Date("2026-12-07T00:00:00") - new Date(new Date().toDateString())) / 864e5); if (n > 0) document.getElementById("gateSub").textContent = `Còn ${n} ngày nữa là bay`; })();
+(() => { const n = Math.round((new Date(CFG.target) - new Date(new Date().toDateString())) / 864e5); if (n > 0) document.getElementById("gateSub").textContent = CFG.sub.replace("{n}", n); })();
 let saved = null; try{ saved = localStorage.getItem("pum:pass"); }catch(_){}
 if (saved){ msg.textContent = "Đang mở…"; enter(saved, false).then(ok => { if (!ok){ msg.textContent = ""; try{ localStorage.removeItem("pum:pass"); }catch(_){} } }).catch(() => { msg.textContent = "Chưa kết nối được. Kiểm tra mạng rồi thử lại."; }); }
 else document.getElementById("gatePass").focus();
