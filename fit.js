@@ -35,6 +35,7 @@ const S = { db:null, f:{}, sync:"Đang mở dữ liệu…" };
 const LS = { get(k, d){ try{ const v = localStorage.getItem("pumfit:"+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
              set(k, v){ try{ localStorage.setItem("pumfit:"+k, JSON.stringify(v)); }catch(e){} } };
 const G = id => S.f[id] || {};
+const canon = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.keys(x).sort().reduce((a, k2) => (a[k2] = x[k2], a), {}) : x);
 async function put(id, data, quiet){
   S.f[id] = Object.assign({}, S.f[id] || {}, data);
   if (S.db){ try{ await S.db.doc("prep/" + id).set(S.f[id]); }catch(e){ toast("Chưa lưu được, thử lại sau."); } }
@@ -56,7 +57,9 @@ async function boot(){
     S.db = db; S.sync = "Đang đồng bộ…"; render();
     db.collection("prep").onSnapshot(snap => {
       const o = {}; snap.docs.forEach(d => { if (/^f_/.test(d.id)) o[d.id] = d.data(); });
-      S.f = o; S.sync = "Đã đồng bộ"; LS.set("f", S.f); renderSoon();
+      const same = canon(o) === canon(S.f); S.f = o; LS.set("f", S.f);
+      if (S.sync !== "Đã đồng bộ"){ S.sync = "Đã đồng bộ"; shell(route()); }
+      if (!same) renderSoon();
     }, () => { S.sync = "Mất kết nối dữ liệu"; render(); });
   }catch(e){ S.sync = "Lưu trên máy này"; render(); }
 }
@@ -98,7 +101,9 @@ function render(keepScroll){
   const focusId = document.activeElement && document.activeElement.id;
   if (focusId && /^(m-|in-)/.test(focusId) && keepScroll) return;   /* đang gõ thì không vẽ lại */
   const fn = {"hom-nay":vToday, "tap":vTrain, "an":vFood, "noi-dung":vContent, "tien-do":vProg, "mua-sam":vShop, "tiep-thi":vGrow, "them":vMore}[r.k];
+  const rk = location.hash, keepOpen = S.lastRk === rk ? [...v.querySelectorAll("details")].map(d => d.open) : []; S.lastRk = rk;
   v.innerHTML = fn(r); bind(v, r);
+  if (keepOpen.length) v.querySelectorAll("details").forEach((d, i) => { if (keepOpen[i]) d.open = true; });
   if (keepScroll) window.scrollTo(0, y);
   document.title = `${ROUTES.find(x => x.k === r.k).name} · Pum Studio`;
 }
@@ -144,6 +149,10 @@ function vToday(r){
       <div><b class="num">${w.dur}′</b><span>${esc(w.title.split(":")[0])}</span></div>
     </div></section>`;
   if (before) html += prepCard();
+  html += `<div class="f-today3">
+    ${d.event?`<section class="card f-ev"><p class="kicker">Sự kiện ở Buôn Mê</p><h3>${esc(d.event.name)}</h3><p>${esc(d.event.place)} · ${esc(d.event.t)}–${esc(d.event.end)}</p>${d.event.note?`<p class="muted">${esc(d.event.note)}</p>`:""}</section>`:""}
+    <section class="card"><p class="kicker">Chuyện của Pum hôm nay</p><h3>${esc(d.story)}?</h3><p class="muted">Kể khi đi bộ chiều, 1–2 phút, giọng tự nhiên.</p></section>
+    <section class="card"><p class="kicker">Review lồng ghép · ${esc(d.review.item)}</p><p>${esc(d.review.line)}</p></section></div>`;
   if (["checkin","final","special"].includes(d.flag)) html += measureForm(d.date, n === 1 ? "Số đo Ngày 1 (mốc so sánh)" : `Check-in Ngày ${n}`);
   html += `<section class="card"><div class="sec-head"><h2 class="h-sec disp">Lịch trong ngày</h2><span class="muted">Live 14:00–17:00 và 20:00–24:00</span></div>
     <ol class="f-tl">${d.timeline.map((t, i) => {
@@ -152,7 +161,7 @@ function vToday(r){
       return `<li class="k-${t.kind} ${ok?"done":""} ${nx?"is-next":""}">
         <input type="checkbox" id="tl-${i}" data-tl="${i}" ${ok?"checked":""} aria-label="Đã xong: ${esc(t.text)}">
         <span class="t num">${esc(t.t)}${t.end?`<small>–${esc(t.end)}</small>`:""}</span>
-        <label for="tl-${i}" class="b"><span class="kind">${KIND[t.kind]||""}</span><b>${esc(t.text)}</b>${t.detail?`<span class="d">${esc(t.detail)}</span>`:""}${t.film?`<span class="film">Quay: ${esc(t.film)}</span>`:""}</label>
+        <div class="b"><label for="tl-${i}"><span class="kind">${KIND[t.kind]||""}</span><b>${esc(t.text)}</b>${t.detail?`<span class="d">${esc(t.detail)}</span>`:""}${t.film?`<span class="film">Quay: ${esc(t.film)}</span>`:""}</label>${guide(t.g)}</div>
         ${link?`<a class="btn small ghost" href="${link}">Xem</a>`:""}${nx?`<span class="nowtag">Tiếp theo</span>`:""}</li>`; }).join("")}</ol></section>`;
   html += `<div class="grid2 f-g">
     <a class="card f-link" href="#/tap/${n}"><p class="kicker">Buổi tập</p><h3>${esc(w.title)}</h3><p class="muted">${esc(w.where)} · ${w.dur} phút · ${w.blocks.length} phần</p></a>
@@ -164,6 +173,23 @@ function vToday(r){
   html += pager(r, n);
   return html;
 }
+const ART = window.PUMART || {ex:()=>"", shot:()=>"", measure:()=>""};
+function guide(g){
+  if (!g || !Object.keys(g).length) return "";
+  const li = a => a.map(x => `<li>${esc(x)}</li>`).join("");
+  let h = "";
+  if (g.pic === "measure") h += ART.measure();
+  if (g.steps && g.steps.length) h += `<p class="gh">Làm từng bước</p><ol class="gsteps">${li(g.steps.filter(Boolean))}</ol>`;
+  if (g.ex && g.ex.length) h += `<p class="gh">Các bài chính</p><div class="gex">${g.ex.map(k => `<figure>${ART.ex(k)}<figcaption>${esc((F.ex[k]||{}).name||k)}</figcaption></figure>`).join("")}</div>`;
+  if (g.shot) h += `<p class="gh">Quay thế nào</p><div class="gshot">${ART.shot(g.shot)}<p>${esc(F.shots[g.shot]||"")}</p></div>`;
+  if (g.why) h += `<p class="gh">Vì sao chọn</p><p>${esc(g.why)}</p>`;
+  if (g.say && g.say.length) h += `<p class="gh">Nói tại chỗ</p><ul class="gsay">${li(g.say)}</ul>`;
+  if (g.vo) h += `<p class="gh">Lồng tiếng (thu tối)</p><p class="gvo">${esc(g.vo)}</p>`;
+  if (g.story) h += `<p class="gh">Chuyện của Pum hôm nay</p><p class="gvo">${esc(g.story)}?</p>`;
+  if (g.review) h += `<p class="gh">Review lồng ghép</p><p>${esc(g.review)}</p>`;
+  if (g.note) h += `<p class="muted">${esc(g.note)}</p>`;
+  return `<details class="f-guide"><summary>Hướng dẫn từng bước</summary><div class="gin">${h}</div></details>`;
+}
 function prepCard(){
   const done = F.prep.filter(p => G("f_a_" + p.id).done).length;
   return `<section class="card f-prep"><div class="sec-head"><h2 class="h-sec disp">Còn ${toStart()} ngày đến Ngày 1</h2><span class="muted">Chuẩn bị ${done}/${F.prep.length}</span></div>
@@ -174,6 +200,7 @@ function measureForm(date, title){
   const m = G("f_m_" + date);
   const fld = (k, l, u, st) => `<label class="f">${l}<span class="in-u"><input id="m-${k}" type="number" inputmode="decimal" step="${st||0.1}" value="${m[k] ?? ""}" placeholder="–"><em>${u}</em></span></label>`;
   return `<section class="card f-meas"><div class="sec-head"><h2 class="h-sec disp">${esc(title)}</h2><span class="muted">${dateVN(date)} · cân trước khi ăn</span></div>
+    <details class="f-ex"><summary>Đo ở đâu, đo thế nào</summary>${ART.measure()}</details>
     <div class="f-mgrid">${fld("w","Cân nặng","kg")}${fld("eo","Vòng eo (ngang rốn)","cm")}${fld("hong","Vòng hông","cm")}${fld("dui","Vòng đùi","cm")}${fld("nl","Năng lượng 1–5","/5",1)}${fld("ngu","Giấc ngủ 1–5","/5",1)}</div>
     <label class="f">Ghi chú<textarea id="m-note" rows="2" placeholder="Cảm giác hôm nay, chụp ảnh chưa…">${esc(m.note||"")}</textarea></label>
     <div class="row"><button class="btn rose" type="button" data-savem="${date}">Lưu số đo</button><span class="muted">Nhớ chụp 3 ảnh cùng góc, cùng bộ đồ.</span></div></section>`;
@@ -202,7 +229,8 @@ function vTrain(r){
       const spec = [b.sets && b.sets !== "1" ? `${esc(b.sets)}${/vòng/.test(b.sets)?"":" hiệp"}` : "", esc(b.reps), b.rest && b.rest !== "–" ? `nghỉ ${esc(b.rest)}` : ""].filter(Boolean).join(" · ");
       return `<li class="${ok?"done":""}"><input type="checkbox" id="wb-${i}" data-wb="${i}" ${ok?"checked":""} aria-label="Xong ${esc(e.name||b.ex)}">
         <div><label for="wb-${i}"><b>${esc(e.name || b.ex)}</b></label>${e.muscle?` <span class="tag soft">${esc(e.muscle)}</span>`:""}
-        <p class="spec">${spec}</p>${b.load?`<p class="muted">Mức: ${esc(b.load)}</p>`:""}${exDetail(e)}</div></li>`; }).join("")}</ol>
+        <p class="spec">${spec}</p>${b.load?`<p class="muted">Mức: ${esc(b.load)}</p>`:""}${ART.ex(b.ex)}
+        ${F.share[b.ex]?`<p class="f-share"><b>Nói trong video:</b> ${esc(F.share[b.ex][0])}. <b>Mẹo:</b> ${esc(F.share[b.ex][1])}.</p>`:""}${exDetail(e)}</div></li>`; }).join("")}</ol>
     <label class="f">Ghi lại hôm nay (mức tạ, quãng chạy, cảm giác)<textarea id="in-wlog" rows="3" placeholder="Ví dụ: goblet squat 8 kg 3×12 nhẹ; chạy 1′ hơi hụt hơi">${esc(rec.wlog||"")}</textarea></label>
     <button class="btn ghost small" type="button" data-savelog="${n}">Lưu ghi chú</button></section>`;
   html += `<section class="card"><h2 class="h-sec disp">Lịch tuần</h2><p class="muted">Tập buổi sáng 8:30 để tránh 2 ca live. Riêng Thứ Sáu học lớp 17:30.</p>
@@ -230,7 +258,7 @@ function mealCard(slot, code, n){
   }
   return `<li class="f-meal ${ok?"done":""}"><input type="checkbox" id="ml-${slot}" data-ml="${slot}" ${ok?"checked":""} aria-label="Đã ăn ${esc(m.name)}">
     <div><p class="kicker">${label}${m.type==="e"?' <span class="tag">Ăn ngoài</span>':""}</p><label for="ml-${slot}"><b>${esc(m.name)}</b></label>
-    <p class="spec">Khoảng ${m.kcal} kcal · ${m.p} g đạm</p>${body}</div></li>`;
+    <p class="spec">Khoảng ${m.kcal} kcal · ${m.p} g đạm</p>${F.rwhy[code]?`<p class="f-share"><b>Vì sao chọn:</b> ${esc(F.rwhy[code])}</p>`:""}${body}</div></li>`;
 }
 function vFood(r){
   const n = curDay(r), d = DAYOF(n), rec = G("f_d_" + n);
@@ -270,7 +298,7 @@ function vContent(r){
     <label class="f">Link tập đã đăng<input id="in-yt" type="url" value="${esc(c.yt||"")}" placeholder="https://youtube.com/…"></label></section>`;
   html += `<section class="card"><h2 class="h-sec disp">Cảnh cần quay</h2><ul class="check">${shots.map(([i, t]) => { const ok = !!sh[i]; return `<li class="${ok?"done":""}"><input type="checkbox" id="sc-${i}" data-sc="${i}" ${ok?"checked":""}><label for="sc-${i}"><span><b>${esc(t.t)}</b> · ${esc(t.film)}</span> <small class="muted">${esc(t.text)}</small></label></li>`; }).join("")}</ul></section>`;
   html += `<section class="card"><h2 class="h-sec disp">Clip TikTok</h2><ol class="f-tk">${d.tiktok.map((t, i) => `<li><p><b>${esc(t.hook)}</b></p><p class="muted">${esc(t.what)}</p>
-      <div class="row"><input id="in-tk${i}" class="f-in" type="url" value="${esc(tk[i]||"")}" placeholder="Link clip đã đăng"><button class="btn small ghost" type="button" data-copy="${esc(t.hook)} ${esc(F.hashtag)} #giamcananTet #cungpumthu">Chép caption</button></div></li>`).join("")}</ol></section>`;
+      <div class="row"><input id="in-tk${i}" class="f-in" type="url" value="${esc(tk[i]||"")}" placeholder="Link clip đã đăng"><button class="btn small ghost" type="button" data-copy="${esc(t.hook)} ${esc(F.hashtag)} #giamcan #buonmathuot">Chép caption</button></div></li>`).join("")}</ol></section>`;
   html += `<section class="card"><h2 class="h-sec disp">Quay & dựng</h2>
     <ol class="f-parts"><li>Mở <b>Quay & dựng Ngày ${n}</b>: xem kịch bản từng cảnh (nói tại chỗ, lồng tiếng, chữ trên hình), bấm "Đã quay" khi xong cảnh.</li>
     <li>Sang <b>Dựng và đăng</b>: tải video vào từng cảnh (tự lên Google Drive), bấm Gửi cho AI.</li>
@@ -390,19 +418,27 @@ function vMore(){
 }
 
 /* ---------- gắn sự kiện ---------- */
+function softProgress(n){
+  const d = DAYOF(n), dn = G("f_d_" + n).done || {}, k = d.timeline.filter((t, i) => dn["t"+i]).length;
+  const bar = document.querySelector(".f-hero .progress i"); if (bar) bar.style.width = Math.round(k/d.timeline.length*100) + "%";
+  const tx = document.querySelector(".f-hero .small-t"); if (tx) tx.firstChild.textContent = tx.firstChild.textContent.replace(/Đã xong \d+\//, `Đã xong ${k}/`);
+  const b = document.querySelector(`.daypick [data-day="${n}"] i`); if (b) b.style.setProperty("--p", Math.round(k/d.timeline.length*100) + "%");
+}
 function copy(t){ (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Đã chép"), () => { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); try{ document.execCommand("copy"); toast("Đã chép"); }catch(e){ toast("Chưa chép được"); } a.remove(); }); }
 const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : ""; };
 function bind(v, r){
   const n = curDay(r);
   v.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { location.hash = `#/${DAY_ROUTES.includes(r.k) ? r.k : "hom-nay"}/${b.dataset.day}`; });
   const cur = v.querySelector('.daypick [aria-pressed="true"]'); if (cur) cur.scrollIntoView({inline:"center", block:"nearest"});
-  const tick = (key) => c => { const rec = G("f_d_" + n); const done = Object.assign({}, rec.done || {}); done[key(c)] = c.checked; put("f_d_" + n, {done}); };
+  const tick = (key) => c => { const rec = G("f_d_" + n); const done = Object.assign({}, rec.done || {}); done[key(c)] = c.checked;
+    const li = c.closest("li"); if (li) li.classList.toggle("done", c.checked);
+    put("f_d_" + n, {done}, true).then(() => { if (c.dataset.tl != null) softProgress(n); }); };
   v.querySelectorAll("[data-tl]").forEach(c => c.onchange = () => tick(x => "t" + x.dataset.tl)(c));
   v.querySelectorAll("[data-wb]").forEach(c => c.onchange = () => tick(x => "w" + x.dataset.wb)(c));
   v.querySelectorAll("[data-ml]").forEach(c => c.onchange = () => tick(x => "m_" + x.dataset.ml)(c));
-  v.querySelectorAll("[data-aff]").forEach(c => c.onchange = () => put("f_a_" + c.dataset.aff, {done:c.checked}));
-  v.querySelectorAll("[data-sh]").forEach(c => c.onchange = () => { const [w, id] = c.dataset.sh.split("|"); const done = Object.assign({}, G("f_sh_" + w).done || {}); done[id] = c.checked; put("f_sh_" + w, {done}); });
-  v.querySelectorAll("[data-sc]").forEach(c => c.onchange = () => { const shots = Object.assign({}, G("f_c_" + n).shots || {}); shots[c.dataset.sc] = c.checked; put("f_c_" + n, {shots}); });
+  v.querySelectorAll("[data-aff]").forEach(c => c.onchange = () => { const li = c.closest("li"); if (li) li.classList.toggle("done", c.checked); put("f_a_" + c.dataset.aff, {done:c.checked}, true); });
+  v.querySelectorAll("[data-sh]").forEach(c => c.onchange = () => { const [w, id] = c.dataset.sh.split("|"); const done = Object.assign({}, G("f_sh_" + w).done || {}); done[id] = c.checked; const li = c.closest("li"); if (li) li.classList.toggle("done", c.checked); put("f_sh_" + w, {done}, true); });
+  v.querySelectorAll("[data-sc]").forEach(c => c.onchange = () => { const shots = Object.assign({}, G("f_c_" + n).shots || {}); shots[c.dataset.sc] = c.checked; const li = c.closest("li"); if (li) li.classList.toggle("done", c.checked); put("f_c_" + n, {shots}, true); });
   v.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => copy(b.dataset.copy));
   v.querySelectorAll("[data-savem]").forEach(b => b.onclick = () => {
     const o = {}; ["w","eo","hong","dui","nl","ngu"].forEach(k => { const x = val("m-" + k).replace(",", "."); if (x !== "") o[k] = Number(x); });
