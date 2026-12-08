@@ -752,6 +752,71 @@ details.prev{margin-top:48px;color:var(--muted)}details.prev>summary{cursor:poin
 .sheet.greet .in{padding:24px 24px 24px}
 @media (max-width:899px){.sheet.greet{top:auto;bottom:0;left:0;transform:none;width:100%;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom)}}
 @media (prefers-reduced-motion:reduce){.f-anim animate,.f-anim animateTransform{display:none}}
+
+/* ---- bản cải tạo 2: khung trang chung ---- */
+html{-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1180px}
+.p-head{margin:8px 0 18px}
+.p-head .lead{margin-top:8px;max-width:60ch}
+.p-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.p-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:18px;align-items:start}
+.p-main,.p-side{min-width:0}
+.p-side .card{margin-bottom:14px}
+.p-side .h-sec{font-size:22px}
+.p-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0 0}
+.p-stats div{background:var(--paper);border-radius:16px;padding:12px 14px}
+.p-stats dt{font-size:13px;font-weight:800;color:var(--muted)}
+.p-stats dd{margin:2px 0 0;font-size:20px;font-weight:900;line-height:1.25}
+.p-stats small{display:block;color:var(--muted);font-weight:700;font-size:13px}
+.p-bar{max-width:560px;margin-top:12px}
+.p-steps{margin:0;padding-left:20px}.p-steps li{padding:5px 0}
+.p-list{margin:0;padding-left:20px}.p-list li{padding:4px 0}
+.p-ai{display:grid;gap:8px}.p-ai .btn{justify-content:flex-start;text-align:left}
+.f-blocks>li{grid-template-columns:24px 150px minmax(0,1fr);gap:14px;align-items:start}
+.f-blocks .b-pic .f-anim{margin:0;max-width:150px}
+.f-blocks .b-pic .f-anim figcaption{font-size:12px}
+.f-blocks .b-txt label b{font-size:17px}
+.f-week{grid-template-columns:1fr;gap:6px}
+.f-week button{flex-direction:row;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px}
+.f-week button span{color:var(--muted);text-align:right;font-size:13px}
+.f-week button.cur{background:var(--ink);color:var(--paper);border-color:var(--ink)}.f-week button.cur span{color:var(--tape)}
+.f-prods{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.f-prod{border-top:0;margin:0;padding:16px;background:var(--bg);border-radius:18px}
+.f-prodtop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.f-prodtop h3{margin:0;font-size:18px}
+.f-prod p{margin:4px 0}
+.f-cur{outline:0;background:var(--blush)}
+.f-cur .f-prod{background:var(--paper)}
+.f-wk{margin-bottom:12px}
+.f-wk>summary{display:flex;justify-content:space-between;gap:12px;align-items:center;cursor:pointer;min-height:44px;list-style:none}
+.f-wk>summary::-webkit-details-marker{display:none}
+.f-wk>summary::after{content:"+";font-weight:900;color:var(--berry);font-size:22px}
+.f-wk[open]>summary::after{content:"–"}
+.f-wk>summary .muted{margin-left:auto;font-size:14px}
+.m-list{padding:4px 0}
+.m-row{display:grid;grid-template-columns:44px minmax(0,1fr) 20px;gap:10px;align-items:center;padding:14px 18px;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line);min-height:64px}
+.m-row:last-child{border-bottom:0}
+.m-row>svg{width:40px;height:40px;padding:9px;border-radius:12px;background:var(--blush);color:var(--berry)}
+.m-row b{display:block;font-size:17px}.m-row small{display:block;color:var(--muted);font-size:14px}
+.m-row i{font-style:normal;font-size:24px;color:var(--muted)}
+.daypick{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);padding-left:14px;padding-right:14px;scroll-padding:0 40px}
+.daypick button{touch-action:manipulation;transition:background-color .15s,border-color .15s}
+.daypick button:active{transform:scale(.96)}
+.gate-art{width:230px}
+.gate-art svg{display:block;width:100%;height:auto;border-radius:6px;transform:rotate(-3deg);box-shadow:0 0 0 8px var(--paper)}
+.p-side .f-pgrid,.p-side .f-pgrid.two{grid-template-columns:1fr 1fr}
+.p-side .f-mgrid{grid-template-columns:1fr 1fr}
+@media (max-width:1099px){.p-grid{grid-template-columns:1fr}.p-side{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 14px}}
+@media (max-width:620px){
+  .p-side{display:block}
+  .f-blocks>li{grid-template-columns:24px 96px minmax(0,1fr);gap:10px}
+  .f-blocks .b-pic .f-anim{max-width:96px}
+  .f-blocks .b-pic .f-anim figcaption{display:none}
+  .f-blocks .b-txt .f-share,.f-blocks .b-txt details{margin-left:-106px}
+  .f-prods{grid-template-columns:1fr}
+  .p-stats{grid-template-columns:1fr 1fr}
+  .p-stats dd{font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -771,7 +836,7 @@ details.prev{margin-top:48px;color:var(--muted)}details.prev>summary{cursor:poin
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Chi tiết ngày"></section>
 
 <div id="gate" class="gate"><form id="gateForm" class="gate-box" novalidate>
-  <div class="gate-art" aria-hidden="true"><figure class="post"><img src="img/bmt_daquy.jpg" alt=""></figure><img class="gate-mini" src="brand/hello.png" alt=""></div>
+  <div class="gate-art" aria-hidden="true"><svg viewBox="0 0 240 180" xmlns="http://www.w3.org/2000/svg"><rect width="240" height="180" fill="#FADCE8"/><rect y="132" width="240" height="48" fill="#FFD0E3"/><circle cx="196" cy="40" r="18" fill="#FFF8F5"/><g transform="translate(34 70)"><rect x="0" y="40" width="34" height="26" rx="3" fill="#B83268"/><path d="M17 40 C 6 26, 4 12, 17 2 C 30 12, 28 26, 17 40Z" fill="#5E8C4A"/><g fill="#F4C430"><circle cx="9" cy="12" r="6"/><circle cx="25" cy="10" r="6"/><circle cx="17" cy="22" r="6"/><circle cx="7" cy="28" r="5"/><circle cx="27" cy="27" r="5"/></g></g><g stroke="#392630" stroke-width="6" stroke-linecap="round" fill="none"><path d="M128 74 L 124 104 M124 104 L112 132 M124 104 L140 130 M126 82 L 108 96 M126 82 L146 70"/></g><circle cx="130" cy="60" r="11" fill="#392630"/><path d="M118 50 q 12 -12 24 0" stroke="#E85C91" stroke-width="5" fill="none" stroke-linecap="round"/><text x="18" y="30" font-family="Inter,system-ui,sans-serif" font-style="italic" font-weight="900" font-size="22" fill="#392630">45 ngày</text><text x="18" y="50" font-family="Nunito,system-ui,sans-serif" font-weight="800" font-size="13" fill="#B83268">tới Tết 2027</text></svg><img class="gate-mini" src="brand/hello.png" alt=""></div>
   <img src="brand/logo.png" alt="Pum" class="gate-logo">
   <h1 class="disp gate-h">Pum Studio</h1>
   <p class="gate-sub" id="gateSub">Tết Này Pum Khác · 23/12 – 5/2</p>
@@ -795,6 +860,6 @@ details.prev{margin-top:48px;color:var(--muted)}details.prev>summary{cursor:poin
   document.addEventListener("visibilitychange", function(){ if (!document.hidden) check(); });
   setTimeout(check, 5000);
 })();
-</script><script>window.PUMV='96723436'</script><script src="fitart.js?v=96723436"></script><script>window.PUMCFG={data:"fit.enc",app:"fit.js",target:"2026-12-23T00:00:00",sub:"Còn {n} ngày đến Ngày 1 · 23/12"}</script><script src="gate.js?v=96723436"></script>
+</script><script>window.PUMV='96724136'</script><script src="fitart.js?v=96724136"></script><script>window.PUMCFG={data:"fit.enc",app:"fit.js",target:"2026-12-23T00:00:00",sub:"Còn {n} ngày đến Ngày 1 · 23/12"}</script><script src="gate.js?v=96724136"></script>
 </body>
 </html>

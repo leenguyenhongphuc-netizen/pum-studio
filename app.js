@@ -5,7 +5,7 @@ const FITMODE = !!(window.FIT && window.PUMCFG && window.PUMCFG.fit);
 if (FITMODE && !window.TRIP){
   const F = window.FIT, vn = iso => { const d = new Date(iso + "T00:00:00"); return `${d.getDate()}/${d.getMonth()+1}`; };
   window.TRIP = {start:F.start, end:F.end, rate:800, tag:F.hashtag, series:F.series, test:null, budgetLines:[], credits:[], sources:[], activities:[],
-    stages: F.days.map((d, i) => { const nx = F.days[i+1]; return {n:100+d.n, fit:true, day:d.n, place:d.title, days:[d.n, d.n], img:"bmt_daquy", len:d.yt.len,
+    stages: F.days.map((d, i) => { const nx = F.days[i+1]; return {n:100+d.n, fit:true, day:d.n, place:d.title, days:[d.n, d.n], img:null, art:(d.timeline.find(t => t.kind === "event" && t.g && t.g.scene) || d.timeline.find(t => t.kind === "try" && t.g && t.g.scene) || d.timeline.find(t => t.g && t.g.scene) || {g:{scene:"home"}}).g.scene, len:d.yt.len,
       post: nx ? "sáng " + vn(nx.date) : "mùng 1 Tết", city:`NGÀY ${d.n}/45`, labels:[d.workout.title.split(":")[0].toUpperCase(), `${d.kcal} KCAL`, "PUM THỬ"], line:d.try}; }),
     days: F.days.map(d => ({d:d.n, st:100+d.n, city:"Buôn Ma Thuột", date:d.date}))};
 }
@@ -399,7 +399,7 @@ function vProd(v, r){
   ${st.test?`<p class="notice small testnote">Tập quay thử trước chuyến Thái: tập cách quay, cách nói tại chỗ và cách thu lồng tiếng sau. Mỗi cảnh có thêm mục <b>Bài tập</b>; cuối ngày điền phần <b>Bài test</b> trong mục Ghi chú.</p>
   <label class="vtoggle"><span class="vt-txt"><b>Bản dậy muộn</b><small>8 giờ dậy, 9 giờ mới đi. Chỉ đổi buổi sáng, chiều giữ nguyên.</small></span><input type="checkbox" id="lateTog" role="switch" ${late?"checked":""}><span class="sw" aria-hidden="true"></span></label>`:""}
   <section class="ephead">
-    <img src="${img(st.img)}" alt="">
+    ${st.fit ? `<div class="epart" aria-hidden="true">${window.PUMART ? PUMART.scene(st.art) : ""}</div>` : `<img src="${img(st.img)}" alt="">`}
     <div>
       <p class="eyebrowless">${st.fit?`Ngày ${st.day}/45 · ${esc(st.len)} · đăng ${esc(x.postDate || st.post)}`:st.test?`Tập test · ${late?"bản dậy muộn":esc(st.when)} · ${esc(st.len)}`:`Tập ${st.n} · ngày ${st.days[0]}–${st.days[1]} · ${esc(st.len)} · đăng ${esc(x.postDate || st.post)}`}</p>
       <h1 class="disp">${esc(st.place)}</h1>
@@ -412,7 +412,7 @@ function vProd(v, r){
     <button data-tab="dang" aria-pressed="${prodTab==="dang"}">Dựng và đăng</button>
   </div>
   <div id="prodBody"></div>`;
-  if (FITMODE){ const c = v.querySelector('.fday[aria-current="page"]'); if (c) c.scrollIntoView({inline:"center", block:"nearest"}); }
+  if (FITMODE){ const c = v.querySelector('.fday[aria-current="page"]'); if (c){ const p = c.parentElement; p.scrollLeft += c.getBoundingClientRect().left - p.getBoundingClientRect().left - p.clientWidth / 2 + c.offsetWidth / 2; } }
   v.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { prodTab = b.dataset.tab; LS.set("prodTab", prodTab); render(); });
   const lt = v.querySelector("#lateTog"); if (lt) lt.onchange = () => { LS.set("testVer", lt.checked ? "muon" : ""); TTS.stop(); render(); };
   loadScript(scN).then(sc => {

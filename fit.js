@@ -86,8 +86,7 @@ function curDay(r){ const n = Number(r.a); return n >= 1 && n <= 45 ? n : defaul
 function shell(r){
   const navItems = ROUTES.filter(x => !x.mobileOnly);
   $("#nav").innerHTML = navItems.map(x => `<a href="#/${x.k}" ${r.k===x.k?'aria-current="page"':''}>${x.icon}<span>${x.name}</span></a>`).join("") +
-    `<a href="dung.html#/san-xuat/${100 + (DAY_ROUTES.includes(r.k) ? curDay(r) : defaultDay())}">${ICON.film}<span>Quay & dựng</span></a>` +
-    `<a href="studio.html" class="oldlink">${ICON.old}<span>Bản Thái Lan (lưu trữ)</span></a>`;
+    `<a href="dung.html#/san-xuat/${100 + (DAY_ROUTES.includes(r.k) ? curDay(r) : defaultDay())}">${ICON.film}<span>Quay & dựng</span></a>` ;
   const tabs = ROUTES.filter(x => x.tab || x.mobileOnly);
   const inMore = ["tien-do","mua-sam","tiep-thi","them"].includes(r.k);
   $("#tabbar").innerHTML = tabs.map(x => `<a href="#/${x.k}" ${(r.k===x.k || (x.k==="them" && inMore))?'aria-current="page"':''}>${x.icon}<span>${x.short||x.name}</span></a>`).join("");
@@ -296,27 +295,30 @@ function exDetail(e){
 }
 function vTrain(r){
   const n = curDay(r), d = DAYOF(n), w = d.workout, rec = G("f_d_" + n), dn = rec.done || {};
-  const P = {1:"Chặng 1 (tuần 1–2): làm quen, tạ nhẹ, học đúng tư thế", 2:"Chặng 2 (tuần 3–4): tăng tạ 5–10% khi làm đủ số lần đúng tư thế", 3:"Chặng 3 (tuần 5–6): giữ tạ, tăng số hiệp, chạy liền 30 phút"}[d.phase];
+  const P = {1:"Chặng 1, tuần 1–2: làm quen, tạ nhẹ, học đúng tư thế.", 2:"Chặng 2, tuần 3–4: làm đủ số lần đúng tư thế thì tăng tạ 5–10%.", 3:"Chặng 3, tuần 5–6: giữ tạ, thêm hiệp, chạy liền 30 phút."}[d.phase];
   const pl = w.place ? F.places[w.place] : null;
+  const doneN = w.blocks.filter((b, i) => dn["w"+i]).length;
   let html = dayPick(r, n);
-  html += `<section class="f-hero one">${dayHead(d, "Tập luyện")}<h1 class="disp t-pagetitle">${esc(w.title)}</h1>
-    <p class="lead">${esc(w.where)} · khoảng ${w.dur} phút</p><p class="muted">${esc(P)}</p>
-    ${pl?`<p class="chip">${esc(pl.name)} · ${esc(pl.addr)}</p>`:""}</section>`;
-  html += `<section class="card"><div class="sec-head"><h2 class="h-sec disp">Bài tập hôm nay</h2><span class="muted">Bấm ô vuông khi xong từng bài</span></div>
+  html += `<section class="p-head">${dayHead(d, "Tập luyện")}<h1 class="disp t-pagetitle">${esc(w.title)}</h1>
+    <p class="lead">${esc(w.where)} · khoảng ${w.dur} phút · ${doneN}/${w.blocks.length} bài xong</p></section>`;
+  html += `<div class="p-grid"><div class="p-main"><section class="card"><h2 class="h-sec disp">Bài tập hôm nay</h2><p class="muted">Bấm ô vuông khi xong từng bài. Hình động là nhịp lên xuống mẫu.</p>
     <ol class="f-blocks">${w.blocks.map((b, i) => { const e = F.ex[b.ex] || {}; const ok = !!dn["w"+i];
       const spec = [b.sets && b.sets !== "1" ? `${esc(b.sets)}${/vòng/.test(b.sets)?"":" hiệp"}` : "", esc(b.reps), b.rest && b.rest !== "–" ? `nghỉ ${esc(b.rest)}` : ""].filter(Boolean).join(" · ");
       return `<li class="${ok?"done":""}"><input type="checkbox" id="wb-${i}" data-wb="${i}" ${ok?"checked":""} aria-label="Xong ${esc(e.name||b.ex)}">
-        <div><label for="wb-${i}"><b>${esc(e.name || b.ex)}</b></label>${e.muscle?` <span class="tag soft">${esc(e.muscle)}</span>`:""}
-        <p class="spec">${spec}</p>${b.load?`<p class="muted">Mức: ${esc(b.load)}</p>`:""}${ART.ex(b.ex)}
+        <div class="b-pic">${ART.ex(b.ex)}</div>
+        <div class="b-txt"><label for="wb-${i}"><b>${esc(e.name || b.ex)}</b></label>${e.muscle?` <span class="tag soft">${esc(e.muscle)}</span>`:""}
+        <p class="spec">${spec}</p>${b.load?`<p class="muted">Mức: ${esc(b.load)}</p>`:""}
         ${F.share[b.ex]?`<p class="f-share"><b>Nói trong video:</b> ${esc(F.share[b.ex][0])}. <b>Mẹo:</b> ${esc(F.share[b.ex][1])}.</p>`:""}${exDetail(e)}</div></li>`; }).join("")}</ol>
     <label class="f">Ghi lại hôm nay (mức tạ, quãng chạy, cảm giác)<textarea id="in-wlog" rows="3" placeholder="Ví dụ: goblet squat 8 kg 3×12 nhẹ; chạy 1′ hơi hụt hơi">${esc(rec.wlog||"")}</textarea></label>
-    <button class="btn ghost small" type="button" data-savelog="${n}">Lưu ghi chú</button></section>`;
+    <button class="btn ghost small" type="button" data-savelog="${n}">Lưu ghi chú</button></section></div>`;
   const wk = F.days.filter(y => y.week === d.week);
-  html += `<section class="card"><h2 class="h-sec disp">Tuần ${d.week} của series</h2>
-    <p class="muted">Mỗi tuần của series là 7 ngày tính từ Ngày 1 (thứ Tư 23/12): tuần ${d.week} là Ngày ${wk[0].n}–${wk[wk.length-1].n} (${dateVN(wk[0].date)}–${dateVN(wk[wk.length-1].date)}). Đồ review và mức tạ đổi theo tuần này. Tập buổi sáng 8:30, riêng Thứ Sáu học lớp 17:30.</p>
-    <div class="f-week">${wk.map(dd => `<button type="button" class="${dd.n===n?"cur":""}" data-day="${dd.n}"><b>Ngày ${dd.n} · ${esc(dd.dow)} ${dateVN(dd.date)}</b><span>${esc(dd.workout.title)}</span></button>`).join("")}</div></section>`;
-  html += `<section class="card"><h2 class="h-sec disp">Nơi tập ở Buôn Ma Thuột</h2><p class="muted">Danh sách từ các trang tổng hợp, có thể đã cũ: gọi hỏi trước giá, giờ vắng, có cho quay không.</p>
-    <dl class="f-places">${Object.values(F.places).filter(p => /Gym|Yoga|yoga/.test(p.type)).map(p => `<dt>${esc(p.name)} <span class="tag soft">${esc(p.type)}</span></dt><dd>${esc(p.addr)}<br><span class="muted">${esc(p.note)}</span></dd>`).join("")}</dl></section>`;
+  html += `<aside class="p-side"><section class="card"><h2 class="h-sec disp">Tuần ${d.week}</h2>
+    <p class="muted">Ngày ${wk[0].n}–${wk[wk.length-1].n} (${dateVN(wk[0].date)}–${dateVN(wk[wk.length-1].date)}). ${esc(P)}</p>
+    <div class="f-week">${wk.map(dd => `<button type="button" class="${dd.n===n?"cur":""}" data-day="${dd.n}"><b>${esc(dd.dow)} ${dateVN(dd.date)}</b><span>${esc(dd.workout.title)}</span></button>`).join("")}</div>
+    <p class="muted f-mt">Tập buổi sáng 8:30, riêng thứ Sáu học lớp 17:30.</p></section>
+    ${pl?`<section class="card"><h2 class="h-sec disp">Hôm nay tập ở</h2><p><b>${esc(pl.name)}</b></p><p class="muted">${esc(pl.addr)}</p></section>`:""}
+    <section class="card"><details class="f-ex"><summary>Nơi tập ở Buôn Ma Thuột</summary><p class="muted">Danh sách gom từ các trang tổng hợp, có thể đã cũ. Gọi hỏi giá, giờ vắng, có cho quay không.</p>
+    <dl class="f-places">${Object.values(F.places).filter(p => /Gym|Yoga|yoga/.test(p.type)).map(p => `<dt>${esc(p.name)} <span class="tag soft">${esc(p.type)}</span></dt><dd>${esc(p.addr)}<br><span class="muted">${esc(p.note)}</span></dd>`).join("")}</dl></details></section></aside></div>`;
   html += pager(r, n);
   return html;
 }
@@ -341,22 +343,22 @@ function mealCard(slot, code, n){
 function vFood(r){
   const n = curDay(r), d = DAYOF(n), rec = G("f_d_" + n);
   const wk = String(Math.min(6, d.week)), shop = F.shopping[wk] || [], shopDone = G("f_sh_" + wk).done || {};
-  const total = shop.reduce((a, x) => a + x.cost, 0);
+  const total = shop.reduce((a, x) => a + x.cost, 0), boughtN = shop.filter(x => shopDone[x.id]).length;
   const byPlace = {}; shop.forEach(x => (byPlace[x.where] = byPlace[x.where] || []).push(x));
   let html = dayPick(r, n);
-  html += `<section class="f-hero one">${dayHead(d, "Ăn uống")}<h1 class="disp t-pagetitle">Thực đơn ngày ${n}</h1>
-    <p class="lead"><b class="num">${num1(d.kcal)} kcal</b> · ${d.protein} g đạm. Mục tiêu mỗi ngày ${F.profile.kcal} kcal, ${F.profile.protein} đạm.</p>
-    <p class="muted">Ăn đủ 3 bữa chính và 1 bữa xế trước live. Không ăn vặt trong lúc live. Thứ Bảy có 1 bữa thả ga.</p></section>`;
-  html += `<section class="card"><h2 class="h-sec disp">Các bữa trong ngày</h2><ul class="f-meals">${["sáng","trưa","xế","tối","khuya"].map(s => mealCard(s, d.meals[s], n)).join("")}</ul>
+  html += `<section class="p-head">${dayHead(d, "Ăn uống")}<h1 class="disp t-pagetitle">Thực đơn ngày ${n}</h1>
+    <p class="lead"><b class="num">${num1(d.kcal)} kcal</b> · ${d.protein} g đạm. Mục tiêu mỗi ngày ${F.profile.kcal} kcal, ${F.profile.protein} đạm.</p></section>`;
+  html += `<div class="p-grid"><div class="p-main"><section class="card"><h2 class="h-sec disp">Các bữa trong ngày</h2><p class="muted">3 bữa chính và 1 bữa xế trước live. Không ăn vặt trong lúc live. Thứ Bảy có 1 bữa thả ga.</p>
+    <ul class="f-meals">${["sáng","trưa","xế","tối","khuya"].map(s => mealCard(s, d.meals[s], n)).join("")}</ul>
     <label class="f">Ghi chú ăn uống (quán, giá thật, có ăn thêm gì)<textarea id="in-flog" rows="2">${esc(rec.flog||"")}</textarea></label>
-    <button class="btn ghost small" type="button" data-saveflog="${n}">Lưu ghi chú</button></section>`;
-  html += `<section class="card"><div class="sec-head"><h2 class="h-sec disp">Đi chợ tuần ${wk}</h2><span class="muted">Ước tính ${vnd(total)}</span></div>
-    <p class="muted">Đủ cho các bữa nấu ở nhà trong tuần. Giá là ước tính; Pum ghi giá thật khi mua để làm clip.</p>
-    ${Object.entries(byPlace).map(([pk, arr]) => `<h3 class="f-h3">${esc(F.places[pk].name)} <small class="muted">${esc(F.places[pk].addr)}</small></h3>
-      <ul class="check">${arr.map(x => { const ok = !!shopDone[x.id]; return `<li class="${ok?"done":""}"><input type="checkbox" id="sh-${x.id}" data-sh="${wk}|${x.id}" ${ok?"checked":""}><label for="sh-${x.id}"><span>${esc(x.name)}: ${esc(x.buy)}</span> <small class="muted">cần ${num1(x.need)} ${esc(x.u)}${x.cost?` · ~${vnd(x.cost)}`:""}</small></label></li>`; }).join("")}</ul>`).join("")}</section>`;
-  html += `<section class="card"><h2 class="h-sec disp">Tất cả món</h2><p class="muted">Đổi món cùng bữa thoải mái nếu kcal gần bằng nhau.</p>
+    <button class="btn ghost small" type="button" data-saveflog="${n}">Lưu ghi chú</button></section>
+    <section class="card"><details class="f-ex"><summary>Tất cả món (${Object.keys(F.recipes).length} món, đổi món cùng bữa nếu kcal gần bằng)</summary>
     <div class="f-lib">${Object.entries(F.recipes).map(([k, m]) => `<details class="f-ex"><summary><b>${esc(m.name)}</b> · ${m.kcal} kcal · ${m.p} g đạm · bữa ${esc(m.meal)}</summary>${ART.dish(k, m.ing)}
-      ${m.ing.length?`<p>${m.ing.map(([i,q]) => `${esc(F.ing[i].name)} ${num1(q)} ${esc(F.ing[i].u)}`).join(" · ")}</p>`:""}<ol>${m.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol></details>`).join("")}</div></section>`;
+      ${m.ing.length?`<p>${m.ing.map(([i,q]) => `${esc(F.ing[i].name)} ${num1(q)} ${esc(F.ing[i].u)}`).join(" · ")}</p>`:""}<ol>${m.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol></details>`).join("")}</div></details></section></div>`;
+  html += `<aside class="p-side"><section class="card"><h2 class="h-sec disp">Đi chợ tuần ${wk}</h2>
+    <p class="muted">Đã mua ${boughtN}/${shop.length} món · ước tính ${vnd(total)}. Pum ghi giá thật khi mua để làm clip.</p>
+    ${Object.entries(byPlace).map(([pk, arr]) => `<h3 class="f-h3">${esc(F.places[pk].name)}</h3><p class="muted small-t">${esc(F.places[pk].addr)}</p>
+      <ul class="check">${arr.map(x => { const ok = !!shopDone[x.id]; return `<li class="${ok?"done":""}"><input type="checkbox" id="sh-${x.id}" data-sh="${wk}|${x.id}" ${ok?"checked":""}><label for="sh-${x.id}"><span>${esc(x.name)}: ${esc(x.buy)}</span> <small class="muted">${x.cost?`~${vnd(x.cost)}`:""}</small></label></li>`; }).join("")}</ul>`).join("")}</section></aside></div>`;
   html += pager(r, n);
   return html;
 }
@@ -364,29 +366,26 @@ function vFood(r){
 /* ---------- NỘI DUNG ---------- */
 function vContent(r){
   const n = curDay(r), d = DAYOF(n), c = G("f_c_" + n), sh = c.shots || {}, tk = c.tk || {};
-  const shots = d.timeline.map((t, i) => [i, t]).filter(([i, t]) => t.film);
-  const ask = `Dựng tập "${d.yt.title}" (YouTube ${d.yt.len}) và ${d.tiktok.length} clip TikTok cho series ${F.series}. Clip của Pum ở: ${c.drive || "[dán link thư mục Google Drive]"}. Theo khung: ${d.yt.parts.join(" / ")}. Không làm thon người, chấm ${["checkin","final","milestone"].includes(d.flag)||n===1?"9":"8"}/10 trước khi gửi.`;
+  const shots = d.timeline.map((t, i) => [i, t]).filter(([i, t]) => t.film), shotN = shots.filter(([i]) => sh[i]).length;
+  const special = ["checkin","final","milestone"].includes(d.flag) || n === 1;
+  const ask = `Dựng tập "${d.yt.title}" (YouTube ${d.yt.len}) và ${d.tiktok.length} clip TikTok cho series ${F.series}. Clip của Pum ở: ${c.drive || "[dán link thư mục Google Drive]"}. Theo khung: ${d.yt.parts.join(" / ")}. Không làm thon người, chấm ${special?"9":"8"}/10 trước khi gửi.`;
   let html = dayPick(r, n);
-  html += `<section class="f-hero one">${dayHead(d, "Nội dung")}<h1 class="disp t-pagetitle">${esc(d.yt.title)}</h1>
-    <p class="lead">YouTube ${esc(d.yt.len)} · ${d.tiktok.length} clip TikTok (30 giây – 3 phút)</p>
-    <p class="muted">Pum gắn clip trước 22:00; AI dựng trong đêm; đăng YouTube sáng hôm sau. Tập ngày thường đạt 8/10 là đăng, tập đặc biệt cần 9/10.</p>
-    <div class="row f-mt"><a class="btn rose" href="dung.html#/san-xuat/${100 + n}">Mở Quay & dựng Ngày ${n}</a><span class="muted">Kịch bản từng cảnh, tải video lên Drive, gửi AI, duyệt bản nháp, bộ đăng bài</span></div></section>`;
-  html += `<section class="card"><div class="sec-head"><h2 class="h-sec disp">Khung tập YouTube</h2><button class="btn small ghost" type="button" data-copy="${esc(d.yt.title)}">Chép tiêu đề</button></div>
-    <ol class="f-parts">${d.yt.parts.map(p => `<li>${esc(p)}</li>`).join("")}</ol>
-    <label class="f">Link tập đã đăng<input id="in-yt" type="url" value="${esc(c.yt||"")}" placeholder="https://youtube.com/…"></label></section>`;
-  html += `<section class="card"><h2 class="h-sec disp">Cảnh cần quay</h2><ul class="check">${shots.map(([i, t]) => { const ok = !!sh[i]; return `<li class="${ok?"done":""}"><input type="checkbox" id="sc-${i}" data-sc="${i}" ${ok?"checked":""}><label for="sc-${i}"><span><b>${esc(t.t)}</b> · ${esc(t.film)}</span> <small class="muted">${esc(t.text)}</small></label></li>`; }).join("")}</ul></section>`;
-  html += `<section class="card"><h2 class="h-sec disp">Clip TikTok</h2><ol class="f-tk">${d.tiktok.map((t, i) => `<li><p><b>${esc(t.hook)}</b></p><p class="muted">${esc(t.what)}</p>
-      <div class="row"><input id="in-tk${i}" class="f-in" type="url" value="${esc(tk[i]||"")}" placeholder="Link clip đã đăng"><button class="btn small ghost" type="button" data-copy="${esc(t.hook)} ${esc(F.hashtag)} #giamcan #buonmathuot">Chép caption</button></div></li>`).join("")}</ol></section>`;
-  html += `<section class="card"><h2 class="h-sec disp">Quay & dựng</h2>
-    <ol class="f-parts"><li>Mở <b>Quay & dựng Ngày ${n}</b>: xem kịch bản từng cảnh (nói tại chỗ, lồng tiếng, chữ trên hình), bấm "Đã quay" khi xong cảnh.</li>
-    <li>Sang <b>Dựng và đăng</b>: tải video vào từng cảnh (tự lên Google Drive), bấm Gửi cho AI.</li>
-    <li>Nhắn câu dựng trong chat Claude (project Pum Content Studio); AI gửi hướng dựng, Pum duyệt, AI dựng bản nháp để Pum góp ý.</li>
-    <li>Bước cuối có bộ đăng: tên tập, mô tả YouTube, thumbnail, caption TikTok.</li></ol>
-    <div class="row f-mt"><a class="btn rose" href="dung.html#/san-xuat/${100 + n}">Mở Quay & dựng Ngày ${n}</a><button class="btn ghost" type="button" data-copy="Dựng Ngày ${n} (tập ${100 + n}) series 45 ngày từ Pum Studio">Chép câu nhắn Claude</button></div>
+  html += `<section class="p-head">${dayHead(d, "Nội dung")}<h1 class="disp t-pagetitle">${esc(d.yt.title)}</h1>
+    <p class="lead">YouTube ${esc(d.yt.len)} · ${d.tiktok.length} clip TikTok · đã quay ${shotN}/${shots.length} cảnh</p>
+    <div class="p-cta"><a class="btn rose" href="dung.html#/san-xuat/${100 + n}">Mở kịch bản và dựng</a><button class="btn ghost" type="button" data-copy="${esc(d.yt.title)}">Chép tiêu đề</button></div></section>`;
+  html += `<div class="p-grid"><div class="p-main">
+    <section class="card"><h2 class="h-sec disp">Cảnh cần quay</h2><ul class="check">${shots.map(([i, t]) => { const ok = !!sh[i]; return `<li class="${ok?"done":""}"><input type="checkbox" id="sc-${i}" data-sc="${i}" ${ok?"checked":""}><label for="sc-${i}"><span><b class="num">${esc(t.t)}</b> ${esc(t.film)}</span> <small class="muted">${esc(t.text)}</small></label></li>`; }).join("")}</ul></section>
+    <section class="card"><h2 class="h-sec disp">Khung tập YouTube</h2><ol class="f-parts">${d.yt.parts.map(p => `<li>${esc(p)}</li>`).join("")}</ol>
+    <label class="f">Link tập đã đăng<input id="in-yt" type="url" value="${esc(c.yt||"")}" placeholder="https://youtube.com/…"></label></section>
+    <section class="card"><h2 class="h-sec disp">Clip TikTok</h2><ol class="f-tk">${d.tiktok.map((t, i) => `<li><p><b>${esc(t.hook)}</b></p><p class="muted">${esc(t.what)}</p>
+      <div class="row"><input id="in-tk${i}" class="f-in" type="url" value="${esc(tk[i]||"")}" placeholder="Link clip đã đăng" aria-label="Link clip ${i+1}"><button class="btn small ghost" type="button" data-copy="${esc(t.hook)} ${esc(F.hashtag)} #giamcan #buonmathuot">Chép caption</button></div></li>`).join("")}</ol></section></div>
+  <aside class="p-side"><section class="card"><h2 class="h-sec disp">Từ clip tới video</h2>
+    <ol class="p-steps"><li>Quay theo kịch bản, bấm "Đã quay" từng cảnh.</li><li>Trong phần Dựng và đăng, tải clip vào đúng cảnh. Clip tự lên Google Drive.</li><li>Gắn xong trước 22:00 rồi nhắn Claude câu bên dưới. AI dựng trong đêm.</li><li>Sáng hôm sau duyệt bản nháp, đạt ${special?"9":"8"}/10 thì đăng.</li></ol>
+    <button class="btn ghost small f-mt" type="button" data-copy="Dựng Ngày ${n} (tập ${100 + n}) series 45 ngày từ Pum Studio">Chép câu nhắn Claude</button>
     <details class="f-ex f-mt"><summary>Chỉ có link thư mục Drive?</summary>
     <label class="f">Link thư mục Google Drive chứa clip hôm nay<input id="in-drive" type="url" value="${esc(c.drive||"")}" placeholder="https://drive.google.com/…"></label>
-    <div class="row"><button class="btn small" type="button" data-savec="${n}">Lưu link</button><button class="btn small ghost" type="button" data-copy="${esc(ask)}">Chép yêu cầu dựng gửi Claude</button></div></details></section>`;
-  html += `<section class="card"><h2 class="h-sec disp">Luật trung thực của series</h2><ul>${F.rules.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>`;
+    <div class="row"><button class="btn small" type="button" data-savec="${n}">Lưu link</button><button class="btn small ghost" type="button" data-copy="${esc(ask)}">Chép yêu cầu dựng</button></div></details></section>
+    <section class="card"><h2 class="h-sec disp">Luật của series</h2><ul class="p-list">${F.rules.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section></aside></div>`;
   html += pager(r, n);
   return html;
 }
@@ -394,7 +393,7 @@ function vContent(r){
 /* ---------- TIẾN ĐỘ ---------- */
 function measures(){ return Object.entries(S.f).filter(([k]) => /^f_m_/.test(k)).map(([k, v]) => Object.assign({date:k.slice(4)}, v)).filter(m => m.w || m.eo).sort((a, b) => a.date < b.date ? -1 : 1); }
 function chart(ms, key, unit){
-  const pts = ms.filter(m => Number(m[key]) > 0); if (pts.length < 1) return `<p class="muted">Chưa có số ${key==="w"?"cân":"vòng eo"}.</p>`;
+  const pts = ms.filter(m => Number(m[key]) > 0); if (pts.length < 1) return `<p class="muted">Chưa có số ${key==="w"?"cân":"vòng eo"}. Ngày 1 (23/12) cân đo lần đầu.</p>`;
   const W = 640, H = 220, pad = 36, xs = d => (new Date(d) - DAY0) / 864e5;
   const x0 = 0, x1 = 44, vals = pts.map(p => Number(p[key])), lo = Math.floor(Math.min(...vals) - 1), hi = Math.ceil(Math.max(...vals) + 1);
   const X = t => pad + (Math.max(x0, Math.min(x1, t)) - x0) / (x1 - x0) * (W - pad*2), Y = v => H - pad + (pad*2 - H) * (v - lo) / ((hi - lo) || 1);
@@ -412,40 +411,44 @@ function vProg(){
   const weekAgo = last ? [...ms].reverse().find(m => m.w && (new Date(last.date) - new Date(m.date)) / 864e5 >= 6) : null;
   const perWeek = weekAgo ? (weekAgo.w - last.w) / ((new Date(last.date) - new Date(weekAgo.date)) / 864e5 / 7) : 0;
   const eo0 = ms.find(m => m.eo), eo1 = [...ms].reverse().find(m => m.eo);
-  let html = `<section class="f-hero one"><p class="kicker">Tiến độ</p><h1 class="disp h-hero">${first ? `${lost >= 0 ? "−" : "+"}${num1(Math.abs(lost))} <span class="of">kg</span>` : "Chưa có số đo"}</h1>
-    <p class="lead">Mục tiêu: ${esc(F.profile.goal)} trong 45 ngày (${F.profile.h} cm, ${F.profile.w0} kg lúc bắt đầu)</p>
-    ${eo0 && eo1 && eo0 !== eo1 ? `<p class="muted">Vòng eo: ${num1(eo0.eo)} → ${num1(eo1.eo)} cm</p>` : ""}</section>`;
-  if (perWeek > 1) html += `<div class="notice warnbox">Tuần qua giảm ${num1(perWeek)} kg, nhanh hơn mức an toàn 1 kg/tuần. Ăn thêm 1 bữa xế hoặc thêm cơm vào bữa trưa, không ép tiếp.</div>`;
-  html += `<section class="card"><h2 class="h-sec disp">Cân nặng</h2>${chart(ms, "w", "kg")}<h2 class="h-sec disp f-mt">Vòng eo</h2>${chart(ms, "eo", "cm")}</section>`;
-  html += measureForm(todayISO(), "Nhập số đo hôm nay");
-  html += `<section class="card"><h2 class="h-sec disp">Lịch sử số đo</h2>${ms.length ? `<table class="f-tab"><thead><tr><th>Ngày</th><th>Cân</th><th>Eo</th><th>Hông</th><th>Đùi</th><th></th></tr></thead><tbody>${[...ms].reverse().map(m => `<tr><td>${dateVN(m.date)}</td><td class="num">${m.w??"–"}</td><td class="num">${m.eo??"–"}</td><td class="num">${m.hong??"–"}</td><td class="num">${m.dui??"–"}</td><td><button class="linkish" type="button" data-delm="${m.date}">Xoá</button></td></tr>`).join("")}</tbody></table>` : `<p class="muted">Ngày 1 (23/12) Pum nhập số đầu tiên.</p>`}</section>`;
-  html += `<section class="card"><h2 class="h-sec disp">Vì sao chỉ 3–5 kg</h2><ul>${F.why.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>`;
+  const stat = (l, v, s) => `<div><dt>${l}</dt><dd class="num">${v}</dd>${s?`<small>${s}</small>`:""}</div>`;
+  let html = `<section class="p-head"><p class="kicker">Tiến độ · mục tiêu ${esc(F.profile.goal.toLowerCase())}</p><h1 class="disp t-pagetitle">${first ? `${lost >= 0 ? "Đã giảm" : "Đang tăng"} ${num1(Math.abs(lost))} kg` : "Chưa có số đo"}</h1>
+    <dl class="p-stats">${stat("Lúc bắt đầu", `${F.profile.w0} kg`, `${F.profile.h} cm`)}${stat("Cân gần nhất", last ? `${num1(last.w)} kg` : "–", last ? dateVN(last.date) : "")}${stat("Vòng eo", eo1 ? `${num1(eo1.eo)} cm` : "–", eo0 && eo1 && eo0 !== eo1 ? `từ ${num1(eo0.eo)} cm` : "")}${stat("Còn tới Tết", `${Math.max(0, toTet())} ngày`, "")}</dl></section>`;
+  if (perWeek > 1) html += `<div class="notice warnbox">Tuần qua giảm ${num1(perWeek)} kg, nhanh hơn mức an toàn 1 kg/tuần. Ăn thêm 1 bữa xế hoặc thêm cơm vào bữa trưa, đừng ép tiếp.</div>`;
+  html += `<div class="p-grid"><div class="p-main"><section class="card"><h2 class="h-sec disp">Cân nặng</h2>${chart(ms, "w", "kg")}<h2 class="h-sec disp f-mt">Vòng eo</h2>${chart(ms, "eo", "cm")}</section>
+    <section class="card"><h2 class="h-sec disp">Lịch sử số đo</h2>${ms.length ? `<table class="f-tab"><thead><tr><th>Ngày</th><th>Cân</th><th>Eo</th><th>Hông</th><th>Đùi</th><th></th></tr></thead><tbody>${[...ms].reverse().map(m => `<tr><td>${dateVN(m.date)}</td><td class="num">${m.w??"–"}</td><td class="num">${m.eo??"–"}</td><td class="num">${m.hong??"–"}</td><td class="num">${m.dui??"–"}</td><td><button class="linkish" type="button" data-delm="${m.date}">Xoá</button></td></tr>`).join("")}</tbody></table>` : `<p class="muted">Ngày 1 (23/12) Pum nhập số đầu tiên.</p>`}</section></div>
+    <aside class="p-side">${measureForm(todayISO(), "Nhập số đo hôm nay")}
+    <section class="card"><h2 class="h-sec disp">Vì sao chỉ 3–5 kg</h2><ul class="p-list">${F.why.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section></aside></div>`;
   return html;
 }
 
 /* ---------- MUA SẮM & REVIEW ---------- */
 const ST = [["chua","Chưa mua"],["dang","Đang dùng"],["xong","Đã review"]];
-function vShop(){
-  const all = F.products.flatMap(p => p.items);
-  const spent = all.reduce((a, it) => a + (Number(G("f_p_" + it.id).price) || 0), 0);
-  const nDone = all.filter(it => G("f_p_" + it.id).st === "xong").length;
-  const curW = DAYOF(defaultDay()).productWeek;
-  let html = `<section class="f-hero one"><p class="kicker">Mua sắm & review</p><h1 class="disp h-hero">${nDone}<span class="of">/${all.length}</span></h1>
-    <p class="lead">món đã review · đã chi ${vnd(spent)} (Pum tự mua giai đoạn đầu)</p>
-    <p class="muted">Mỗi món dùng thật ít nhất 7 ngày rồi mới chấm. Video nào cũng nói ít nhất 1 điểm trừ.</p></section>`;
-  html += F.products.map(p => `<section class="card ${p.wk===curW?"f-cur":""}"><div class="sec-head"><h2 class="h-sec disp">Tuần ${p.wk}: ${esc(p.title)}</h2>${p.wk===curW?'<span class="tag">Tuần này</span>':""}</div>
-    <p class="muted">So sánh để quay: ${esc(p.compare)}</p>
-    ${p.items.map(it => { const s = G("f_p_" + it.id); return `<div class="f-prod"><h3>${esc(it.name)} <small class="muted">${esc(it.budget)}</small></h3>
-      <p><b>Tiêu chí:</b> ${esc(it.crit)}</p><p><b>Cách thử:</b> ${esc(it.test)}</p>
+function prodItem(it){
+  const s = G("f_p_" + it.id), st = s.st || "chua", lab = ST.find(x => x[0] === st)[1];
+  return `<article class="f-prod"><div class="f-prodtop"><h3>${esc(it.name)}</h3><span class="tag ${st==="xong"?"":"soft"}">${lab}${s.score?` · ${esc(s.score)}/10`:""}</span></div>
+    <p class="muted">${esc(it.budget)}</p><p><b>Tiêu chí:</b> ${esc(it.crit)}</p><p><b>Cách thử:</b> ${esc(it.test)}</p>
+    <details class="f-ex" ${st!=="chua"?"open":""}><summary>Ghi giá, chấm điểm, gắn link</summary>
       <div class="f-pgrid">
-        <label class="f">Trạng thái<select id="in-st-${it.id}" data-pst="${it.id}">${ST.map(([k,l]) => `<option value="${k}" ${(s.st||"chua")===k?"selected":""}>${l}</option>`).join("")}</select></label>
+        <label class="f">Trạng thái<select id="in-st-${it.id}" data-pst="${it.id}">${ST.map(([k,l]) => `<option value="${k}" ${st===k?"selected":""}>${l}</option>`).join("")}</select></label>
         <label class="f">Giá đã trả<input id="in-pr-${it.id}" type="number" inputmode="numeric" value="${esc(s.price||"")}" placeholder="đ"></label>
         <label class="f">Mua ở đâu<input id="in-wh-${it.id}" value="${esc(s.where||"")}" placeholder="Cửa hàng / link"></label>
         <label class="f">Điểm /10<input id="in-sc-${it.id}" type="number" min="1" max="10" value="${esc(s.score||"")}"></label>
       </div>
       <label class="f">Điểm cộng, điểm trừ<textarea id="in-nt-${it.id}" rows="2">${esc(s.note||"")}</textarea></label>
       <div class="f-pgrid two"><label class="f">Link Shopee affiliate<input id="in-sp-${it.id}" type="url" value="${esc(s.shopee||"")}"></label><label class="f">Link TikTok Shop<input id="in-tt-${it.id}" type="url" value="${esc(s.tiktok||"")}"></label></div>
-      <button class="btn small ghost" type="button" data-savep="${it.id}">Lưu</button></div>`; }).join("")}</section>`).join("");
+      <button class="btn small rose" type="button" data-savep="${it.id}">Lưu</button></details></article>`;
+}
+function vShop(){
+  const all = F.products.flatMap(p => p.items);
+  const spent = all.reduce((a, it) => a + (Number(G("f_p_" + it.id).price) || 0), 0);
+  const nDone = all.filter(it => G("f_p_" + it.id).st === "xong").length;
+  const curW = DAYOF(defaultDay()).productWeek, cur = F.products[curW - 1];
+  let html = `<section class="p-head"><p class="kicker">Mua sắm & review</p><h1 class="disp t-pagetitle">Tuần ${curW}: ${esc(cur.title.toLowerCase())}</h1>
+    <dl class="p-stats">${[["Đã review", `${nDone}/${all.length} món`], ["Đã chi", vnd(spent)], ["Quy tắc", "dùng 7 ngày, nói 1 điểm trừ"]].map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join("")}</dl></section>`;
+  html += `<section class="card f-cur"><h2 class="h-sec disp">Đồ tuần này</h2><p class="muted">So sánh để quay: ${esc(cur.compare)}</p><div class="f-prods">${cur.items.map(prodItem).join("")}</div></section>`;
+  html += `<h2 class="h-sec disp f-mt">Các tuần khác</h2>` + F.products.filter(p => p.wk !== curW).map(p => { const dn = p.items.filter(it => G("f_p_" + it.id).st === "xong").length;
+    return `<details class="card f-wk"><summary><b>Tuần ${p.wk}: ${esc(p.title)}</b><span class="muted">${dn}/${p.items.length} đã review</span></summary><p class="muted">So sánh để quay: ${esc(p.compare)}</p><div class="f-prods">${p.items.map(prodItem).join("")}</div></details>`; }).join("");
   return html;
 }
 
@@ -464,34 +467,39 @@ function vGrow(){
     ["Soạn tin xin hàng mẫu", `Soạn tin nhắn ngắn, lịch sự để Pum (kênh Cùng Pum Thử, series ${F.series}, TikTok ${tt} người theo dõi) xin hàng mẫu từ nhà bán trên TikTok Shop cho nhóm "${pw.title}". Nêu rõ Pum sẽ dùng thật 7 ngày và nói cả điểm trừ.`],
     ["Soạn email gửi nhãn hàng", `Soạn email giới thiệu kênh Cùng Pum Thử gửi nhãn hàng ngành đồ thể thao / đồ ăn healthy / mỹ phẩm, kèm media kit sau:\n${kit}`]
   ];
-  let html = `<section class="f-hero one"><p class="kicker">Tiếp thị</p><h1 class="disp h-hero">${tt.toLocaleString("vi-VN")}<span class="of">/1.000</span></h1>
-    <p class="lead">người theo dõi TikTok · đủ 1.000 mới đăng ký được TikTok Shop affiliate</p>
-    <div class="progress"><i style="width:${Math.min(100, tt/10)}%"></i></div></section>`;
-  html += `<section class="card"><h2 class="h-sec disp">Số liệu kênh</h2><div class="f-pgrid">
+  let html = `<section class="p-head"><p class="kicker">Tiếp thị</p><h1 class="disp t-pagetitle">${tt.toLocaleString("vi-VN")} / 1.000 người theo dõi TikTok</h1>
+    <p class="lead">Đủ 1.000 mới đăng ký được TikTok Shop affiliate. Shopee thì làm được ngay.</p>
+    <div class="progress p-bar"><i style="width:${Math.min(100, tt/10)}%"></i></div></section><div class="p-grid"><div class="p-main">`;
+  const nums = `<section class="card"><h2 class="h-sec disp">Số liệu kênh</h2><div class="f-pgrid">
     <label class="f">TikTok người theo dõi<input id="in-fl-tt" type="number" inputmode="numeric" value="${tt||""}"></label>
     <label class="f">YouTube người đăng ký<input id="in-fl-yt" type="number" inputmode="numeric" value="${yt||""}"></label>
     <label class="f">Video Shopee trong 30 ngày<input id="in-fl-sv" type="number" inputmode="numeric" value="${sv||""}"></label></div>
     <p class="muted">Shopee Video cần ít nhất 5 video gốc trong 30 ngày (không logo TikTok/YouTube) mới gắn link vào video. Hiện có ${sv}/5.</p>
     <button class="btn small ghost" type="button" data-savefl>Lưu số liệu</button></section>`;
   html += `<section class="card"><h2 class="h-sec disp">Affiliate từng bước</h2>${stages.map(st => `<h3 class="f-h3">${esc(st)}</h3><ul class="check">${F.affiliate.filter(a => a.stage === st).map(a => { const ok = G("f_a_" + a.id).done; return `<li class="${ok?"done":""}"><input type="checkbox" id="af-${a.id}" data-aff="${a.id}" ${ok?"checked":""}><label for="af-${a.id}"><span>${esc(a.text)}</span></label></li>`; }).join("")}</ul>`).join("")}
-    <p class="muted">Pum tự đăng nhập, xác minh và bấm gửi. AI chỉ soạn sẵn nội dung bên dưới.</p></section>`;
-  html += `<section class="card"><h2 class="h-sec disp">Nhờ Claude soạn</h2><p class="muted">Bấm để chép yêu cầu, dán vào Claude.</p><div class="row">${ai.map(([l, t]) => `<button class="btn ghost" type="button" data-copy="${P(t)}">${esc(l)}</button>`).join("")}</div></section>`;
-  html += `<section class="card"><div class="sec-head"><h2 class="h-sec disp">Media kit</h2><button class="btn small ghost" type="button" data-copy="${P(kit)}">Chép</button></div><pre class="f-kit">${esc(kit)}</pre></section>`;
+    <p class="muted">Pum tự đăng nhập, xác minh và bấm gửi. Claude chỉ soạn sẵn nội dung.</p></section>`;
+  html += `<section class="card"><h2 class="h-sec disp">Nhờ Claude soạn</h2><p class="muted">Bấm để chép yêu cầu, dán vào Claude.</p><div class="p-ai">${ai.map(([l, t]) => `<button class="btn ghost" type="button" data-copy="${P(t)}">${esc(l)}</button>`).join("")}</div></section>`;
+  html += `<section class="card"><div class="sec-head"><h2 class="h-sec disp">Media kit</h2><button class="btn small ghost" type="button" data-copy="${P(kit)}">Chép</button></div><pre class="f-kit">${esc(kit)}</pre></section></div><aside class="p-side">` + nums;
   html += `<section class="card"><h2 class="h-sec disp">Nhãn hàng đã liên hệ</h2>
     <div class="f-pgrid"><label class="f">Tên<input id="in-bn" placeholder="Tên nhãn hàng / cửa hàng"></label>
     <label class="f">Nhóm<select id="in-bk">${F.brands.map(b => `<option>${esc(b)}</option>`).join("")}</select></label>
     <label class="f">Kênh liên hệ<input id="in-bc" placeholder="Email, Zalo, fanpage"></label></div>
     <button class="btn small rose" type="button" data-addb>Thêm</button>
-    ${brands.length ? `<table class="f-tab"><thead><tr><th>Tên</th><th>Nhóm</th><th>Trạng thái</th><th></th></tr></thead><tbody>${brands.map(b => `<tr><td>${esc(b.name)}<br><small class="muted">${esc(b.ch||"")}</small></td><td>${esc(b.kind)}</td><td><select data-bst="${b.id}" aria-label="Trạng thái ${esc(b.name)}">${["Đã gửi","Đang trao đổi","Đồng ý","Từ chối"].map(s => `<option ${b.st===s?"selected":""}>${s}</option>`).join("")}</select></td><td><button class="linkish" type="button" data-delb="${b.id}">Xoá</button></td></tr>`).join("")}</tbody></table>` : `<p class="muted">Chưa có. Bắt đầu từ tuần 3 khi có số liệu 2 tuần.</p>`}</section>`;
+    ${brands.length ? `<table class="f-tab"><thead><tr><th>Tên</th><th>Nhóm</th><th>Trạng thái</th><th></th></tr></thead><tbody>${brands.map(b => `<tr><td>${esc(b.name)}<br><small class="muted">${esc(b.ch||"")}</small></td><td>${esc(b.kind)}</td><td><select data-bst="${b.id}" aria-label="Trạng thái ${esc(b.name)}">${["Đã gửi","Đang trao đổi","Đồng ý","Từ chối"].map(s => `<option ${b.st===s?"selected":""}>${s}</option>`).join("")}</select></td><td><button class="linkish" type="button" data-delb="${b.id}">Xoá</button></td></tr>`).join("")}</tbody></table>` : `<p class="muted">Chưa có. Bắt đầu từ tuần 3 khi có số liệu 2 tuần.</p>`}</section></aside></div>`;
   return html;
 }
 
 /* ---------- THÊM (điện thoại) ---------- */
 function vMore(){
-  return `<section class="f-hero one"><h1 class="disp h-hero">Thêm</h1><p class="lead">${esc(F.series)} · ${esc(F.hashtag)}</p></section>
-  <div class="f-more">${ROUTES.filter(x => !x.tab && !x.mobileOnly).map(x => `<a class="card f-link" href="#/${x.k}">${x.icon}<b>${x.name}</b></a>`).join("")}
-  <a class="card f-link" href="dung.html#/san-xuat/${100 + defaultDay()}">${ICON.film}<b>Quay & dựng</b><small class="muted">Kịch bản từng cảnh, gửi AI dựng, bộ đăng bài</small></a>
-  <a class="card f-link" href="studio.html">${ICON.old}<b>Bản Thái Lan (lưu trữ)</b><small class="muted">Test Buôn Mê và 7 tập Thái</small></a></div>
+  const n = defaultDay();
+  const row = (href, icon, t, sub) => `<a class="m-row" href="${href}">${icon}<span><b>${t}</b><small>${sub}</small></span><i aria-hidden="true">›</i></a>`;
+  return `<section class="p-head"><h1 class="disp t-pagetitle">Thêm</h1><p class="lead">${esc(F.series)} · ${esc(F.hashtag)}</p></section>
+  <nav class="m-list card" aria-label="Các mục khác">
+    ${row("#/tien-do", ROUTES.find(x => x.k === "tien-do").icon, "Tiến độ", "Cân nặng, vòng eo, biểu đồ")}
+    ${row("#/mua-sam", ROUTES.find(x => x.k === "mua-sam").icon, "Mua sắm & review", "Đồ tuần này, giá, điểm, link affiliate")}
+    ${row("#/tiep-thi", ROUTES.find(x => x.k === "tiep-thi").icon, "Tiếp thị", "Số liệu kênh, affiliate, nhãn hàng")}
+    ${row(`dung.html#/san-xuat/${100 + n}`, ICON.film, "Quay & dựng", "Kịch bản từng cảnh, gửi AI dựng, bộ đăng bài")}
+  </nav>
   <p class="muted f-mt">${esc(S.sync)}</p>`;
 }
 
@@ -528,7 +536,7 @@ const val = id => { const el = document.getElementById(id); return el ? el.value
 function bind(v, r){
   const n = curDay(r);
   v.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { location.hash = `#/${DAY_ROUTES.includes(r.k) ? r.k : "hom-nay"}/${b.dataset.day}`; });
-  const cur = v.querySelector('.daypick [aria-pressed="true"]'); if (cur) cur.scrollIntoView({inline:"center", block:"nearest"});
+  const cur = v.querySelector('.daypick [aria-pressed="true"]'); if (cur){ const st = cur.parentElement; st.scrollLeft += cur.getBoundingClientRect().left - st.getBoundingClientRect().left - st.clientWidth / 2 + cur.offsetWidth / 2; }
   const tick = (key) => c => { const rec = G("f_d_" + n); const done = Object.assign({}, rec.done || {}); done[key(c)] = c.checked;
     const li = c.closest("li"); if (li) li.classList.toggle("done", c.checked);
     put("f_d_" + n, {done}, true).then(() => { if (c.dataset.tl != null){ softProgress(n); if (document.querySelector(".t-now")) render(true); } }); };
