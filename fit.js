@@ -173,18 +173,20 @@ function vToday(r){
   html += pager(r, n);
   return html;
 }
-const ART = window.PUMART || {ex:()=>"", shot:()=>"", measure:()=>""};
+const ART = window.PUMART || {ex:()=>"", shot:()=>"", measure:()=>"", dish:()=>"", scene:()=>""};
+const say = t => `<span class="sayline">${esc(t)}</span>${window.PUMDECB ? ` <button type="button" class="f-tts" data-say="${esc(t)}" aria-label="Nghe đoạn này">▶ Nghe</button>` : ""}`;
 function guide(g){
   if (!g || !Object.keys(g).length) return "";
   const li = a => a.map(x => `<li>${esc(x)}</li>`).join("");
   let h = "";
+  if (g.scene || g.dish) h += `<div class="gpics">${g.scene ? ART.scene(g.scene) : ""}${g.dish ? ART.dish(g.dish, ((F.recipes[g.dish]||{}).ing)||[]) : ""}</div>`;
   if (g.pic === "measure") h += ART.measure();
   if (g.steps && g.steps.length) h += `<p class="gh">Làm từng bước</p><ol class="gsteps">${li(g.steps.filter(Boolean))}</ol>`;
   if (g.ex && g.ex.length) h += `<p class="gh">Các bài chính</p><div class="gex">${g.ex.map(k => `<figure>${ART.ex(k)}<figcaption>${esc((F.ex[k]||{}).name||k)}</figcaption></figure>`).join("")}</div>`;
   if (g.shot) h += `<p class="gh">Quay thế nào</p><div class="gshot">${ART.shot(g.shot)}<p>${esc(F.shots[g.shot]||"")}</p></div>`;
   if (g.why) h += `<p class="gh">Vì sao chọn</p><p>${esc(g.why)}</p>`;
-  if (g.say && g.say.length) h += `<p class="gh">Nói tại chỗ</p><ul class="gsay">${li(g.say)}</ul>`;
-  if (g.vo) h += `<p class="gh">Lồng tiếng (thu tối)</p><p class="gvo">${esc(g.vo)}</p>`;
+  if (g.say && g.say.length) h += `<p class="gh">Nói tại chỗ</p><ul class="gsay">${g.say.map(x => `<li>${say(x)}</li>`).join("")}</ul>`;
+  if (g.vo) h += `<p class="gh">Lồng tiếng (thu tối)</p><p class="gvo">${say(g.vo)}</p>`;
   if (g.story) h += `<p class="gh">Chuyện của Pum hôm nay</p><p class="gvo">${esc(g.story)}?</p>`;
   if (g.review) h += `<p class="gh">Review lồng ghép</p><p>${esc(g.review)}</p>`;
   if (g.note) h += `<p class="muted">${esc(g.note)}</p>`;
@@ -233,10 +235,10 @@ function vTrain(r){
         ${F.share[b.ex]?`<p class="f-share"><b>Nói trong video:</b> ${esc(F.share[b.ex][0])}. <b>Mẹo:</b> ${esc(F.share[b.ex][1])}.</p>`:""}${exDetail(e)}</div></li>`; }).join("")}</ol>
     <label class="f">Ghi lại hôm nay (mức tạ, quãng chạy, cảm giác)<textarea id="in-wlog" rows="3" placeholder="Ví dụ: goblet squat 8 kg 3×12 nhẹ; chạy 1′ hơi hụt hơi">${esc(rec.wlog||"")}</textarea></label>
     <button class="btn ghost small" type="button" data-savelog="${n}">Lưu ghi chú</button></section>`;
-  html += `<section class="card"><h2 class="h-sec disp">Lịch tuần</h2><p class="muted">Tập buổi sáng 8:30 để tránh 2 ca live. Riêng Thứ Sáu học lớp 17:30.</p>
-    <div class="f-week">${["Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy","Chủ Nhật"].map((x, i) => {
-      const dd = F.days.find(y => y.week === d.week && y.wd === i) || F.days.find(y => y.wd === i);
-      return `<button type="button" class="${dd.n===n?"cur":""}" data-day="${dd.n}"><b>${x}</b><span>${esc(dd.workout.title)}</span></button>`; }).join("")}</div></section>`;
+  const wk = F.days.filter(y => y.week === d.week);
+  html += `<section class="card"><h2 class="h-sec disp">Tuần ${d.week} của series</h2>
+    <p class="muted">Mỗi tuần của series là 7 ngày tính từ Ngày 1 (thứ Tư 23/12): tuần ${d.week} là Ngày ${wk[0].n}–${wk[wk.length-1].n} (${dateVN(wk[0].date)}–${dateVN(wk[wk.length-1].date)}). Đồ review và mức tạ đổi theo tuần này. Tập buổi sáng 8:30, riêng Thứ Sáu học lớp 17:30.</p>
+    <div class="f-week">${wk.map(dd => `<button type="button" class="${dd.n===n?"cur":""}" data-day="${dd.n}"><b>Ngày ${dd.n} · ${esc(dd.dow)} ${dateVN(dd.date)}</b><span>${esc(dd.workout.title)}</span></button>`).join("")}</div></section>`;
   html += `<section class="card"><h2 class="h-sec disp">Nơi tập ở Buôn Ma Thuột</h2><p class="muted">Danh sách từ các trang tổng hợp, có thể đã cũ: gọi hỏi trước giá, giờ vắng, có cho quay không.</p>
     <dl class="f-places">${Object.values(F.places).filter(p => /Gym|Yoga|yoga/.test(p.type)).map(p => `<dt>${esc(p.name)} <span class="tag soft">${esc(p.type)}</span></dt><dd>${esc(p.addr)}<br><span class="muted">${esc(p.note)}</span></dd>`).join("")}</dl></section>`;
   html += pager(r, n);
@@ -257,8 +259,8 @@ function mealCard(slot, code, n){
     body = `<p><b>Ở đâu:</b> ${esc(m.where)}</p><p><b>Gọi món:</b> ${esc(m.order)}</p><p class="muted">Giá ${esc(m.cost)} · ghi giá thật và tên quán vào ô dưới</p>`;
   }
   return `<li class="f-meal ${ok?"done":""}"><input type="checkbox" id="ml-${slot}" data-ml="${slot}" ${ok?"checked":""} aria-label="Đã ăn ${esc(m.name)}">
-    <div><p class="kicker">${label}${m.type==="e"?' <span class="tag">Ăn ngoài</span>':""}</p><label for="ml-${slot}"><b>${esc(m.name)}</b></label>
-    <p class="spec">Khoảng ${m.kcal} kcal · ${m.p} g đạm</p>${F.rwhy[code]?`<p class="f-share"><b>Vì sao chọn:</b> ${esc(F.rwhy[code])}</p>`:""}${body}</div></li>`;
+    <div><div class="f-mealrow"><div class="f-mealpic">${ART.dish(code, m.ing || [])}</div><div><p class="kicker">${label}${m.type==="e"?' <span class="tag">Ăn ngoài</span>':""}</p><label for="ml-${slot}"><b>${esc(m.name)}</b></label>
+    <p class="spec">Khoảng ${m.kcal} kcal · ${m.p} g đạm</p></div></div>${F.rwhy[code]?`<p class="f-share"><b>Vì sao chọn:</b> ${esc(F.rwhy[code])}</p>`:""}${body}</div></li>`;
 }
 function vFood(r){
   const n = curDay(r), d = DAYOF(n), rec = G("f_d_" + n);
@@ -277,7 +279,7 @@ function vFood(r){
     ${Object.entries(byPlace).map(([pk, arr]) => `<h3 class="f-h3">${esc(F.places[pk].name)} <small class="muted">${esc(F.places[pk].addr)}</small></h3>
       <ul class="check">${arr.map(x => { const ok = !!shopDone[x.id]; return `<li class="${ok?"done":""}"><input type="checkbox" id="sh-${x.id}" data-sh="${wk}|${x.id}" ${ok?"checked":""}><label for="sh-${x.id}"><span>${esc(x.name)}: ${esc(x.buy)}</span> <small class="muted">cần ${num1(x.need)} ${esc(x.u)}${x.cost?` · ~${vnd(x.cost)}`:""}</small></label></li>`; }).join("")}</ul>`).join("")}</section>`;
   html += `<section class="card"><h2 class="h-sec disp">Tất cả món</h2><p class="muted">Đổi món cùng bữa thoải mái nếu kcal gần bằng nhau.</p>
-    <div class="f-lib">${Object.entries(F.recipes).map(([k, m]) => `<details class="f-ex"><summary><b>${esc(m.name)}</b> · ${m.kcal} kcal · ${m.p} g đạm · bữa ${esc(m.meal)}</summary>
+    <div class="f-lib">${Object.entries(F.recipes).map(([k, m]) => `<details class="f-ex"><summary><b>${esc(m.name)}</b> · ${m.kcal} kcal · ${m.p} g đạm · bữa ${esc(m.meal)}</summary>${ART.dish(k, m.ing)}
       ${m.ing.length?`<p>${m.ing.map(([i,q]) => `${esc(F.ing[i].name)} ${num1(q)} ${esc(F.ing[i].u)}`).join(" · ")}</p>`:""}<ol>${m.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol></details>`).join("")}</div></section>`;
   html += pager(r, n);
   return html;
@@ -417,6 +419,27 @@ function vMore(){
   <p class="muted f-mt">${esc(S.sync)}</p>`;
 }
 
+/* ---------- nghe giọng đọc mẫu (Hoài My) ---------- */
+const VOICE = {a:null, cur:null};
+const vclean = t => t.replace(/\([^)]*\)/g, " ").replace(/_{2,}/g, " … ").replace(/[“”"«»]/g, "").replace(/\s+/g, " ").trim();
+async function vhash(t){ const b = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("").slice(0, 16); }
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-say]"); if (!b) return;
+  e.preventDefault();
+  if (!VOICE.a){ VOICE.a = new Audio(); }
+  const a = VOICE.a;
+  if (VOICE.cur === b){ a.pause(); b.textContent = "▶ Nghe"; VOICE.cur = null; return; }
+  if (VOICE.cur) VOICE.cur.textContent = "▶ Nghe";
+  try{ a.src = "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA"; a.play().catch(() => {}); }catch(_){}
+  VOICE.cur = b; b.textContent = "■ Dừng";
+  try{
+    const r = await fetch(`audio/${await vhash(vclean(b.dataset.say))}.enc`); if (!r.ok) throw 0;
+    const blob = new Blob([await window.PUMDECB(await r.arrayBuffer())], {type:"audio/mpeg"});
+    if (VOICE.cur !== b) return;
+    a.src = URL.createObjectURL(blob); a.onended = () => { b.textContent = "▶ Nghe"; VOICE.cur = null; };
+    await a.play();
+  }catch(err){ b.textContent = "▶ Nghe"; VOICE.cur = null; toast("Chưa có giọng đọc cho đoạn này"); }
+});
 /* ---------- gắn sự kiện ---------- */
 function softProgress(n){
   const d = DAYOF(n), dn = G("f_d_" + n).done || {}, k = d.timeline.filter((t, i) => dn["t"+i]).length;

@@ -80,8 +80,131 @@ function fig(q, dx){
   if (q.hoop) g.push(`<ellipse cx="${q.hoop[0]+dx}" cy="${q.hoop[1]}" rx="22" ry="6" fill="none" stroke="${ROSE}" stroke-width="3"/>`);
   return g.join("");
 }
+
+/* hình động: một người que chuyển động qua lại giữa 2 nhịp, có khớp xương */
+function anim(a, b, dur){
+  const pt = (q, k, fb) => q[k] || q[fb] || q.p;
+  const FB = {k2:"k", a2:"a", e2:"e", w2:"w", f:"a"};
+  const kt = 'keyTimes="0;0.45;0.55;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1"';
+  const av = (k, i) => { const A = pt(a, k, FB[k]), B = pt(b, k, FB[k]); return `${A[i]};${B[i]};${B[i]};${A[i]}`; };
+  const line = (k1, k2, c, w) => { const A1 = pt(a,k1,FB[k1]), A2 = pt(a,k2,FB[k2]);
+    return `<line x1="${A1[0]}" y1="${A1[1]}" x2="${A2[0]}" y2="${A2[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round">
+      <animate attributeName="x1" values="${av(k1,0)}" dur="${dur}s" repeatCount="indefinite" ${kt}/><animate attributeName="y1" values="${av(k1,1)}" dur="${dur}s" repeatCount="indefinite" ${kt}/>
+      <animate attributeName="x2" values="${av(k2,0)}" dur="${dur}s" repeatCount="indefinite" ${kt}/><animate attributeName="y2" values="${av(k2,1)}" dur="${dur}s" repeatCount="indefinite" ${kt}/></line>`; };
+  const dot = (k, r, c) => { const A = pt(a,k,FB[k]);
+    return `<circle cx="${A[0]}" cy="${A[1]}" r="${r}" fill="${c}"><animate attributeName="cx" values="${av(k,0)}" dur="${dur}s" repeatCount="indefinite" ${kt}/><animate attributeName="cy" values="${av(k,1)}" dur="${dur}s" repeatCount="indefinite" ${kt}/></circle>`; };
+  const g = [];
+  if (a.mat) g.push(`<rect x="2" y="108" width="116" height="4" rx="2" fill="${BLUSH}"/>`);
+  if (a.slope) g.push(`<path d="M8 110 L112 96" stroke="${LINE}" stroke-width="5" stroke-linecap="round"/>`);
+  if (a.bench) g.push(`<rect x="${a.bench[0]}" y="${a.bench[1]}" width="${a.bench[2]-a.bench[0]}" height="${a.bench[3]-a.bench[1]}" rx="3" fill="${LINE}"/>`);
+  if (a.seat) g.push(`<rect x="${a.seat[0]}" y="${a.seat[1]}" width="${a.seat[2]-a.seat[0]}" height="${a.seat[3]-a.seat[1]+18}" rx="3" fill="${LINE}"/>`);
+  if (a.bar){ const A = a.bar, B = b.bar || a.bar;
+    g.push(`<line x1="${A[0]}" y1="${A[1]}" x2="${A[2]}" y2="${A[3]}" stroke="${MUTED}" stroke-width="3"><animate attributeName="y1" values="${A[1]};${B[1]};${B[1]};${A[1]}" dur="${dur}s" repeatCount="indefinite" ${kt}/><animate attributeName="y2" values="${A[3]};${B[3]};${B[3]};${A[3]}" dur="${dur}s" repeatCount="indefinite" ${kt}/></line>`); }
+  if (a.cable){ const A = a.cable, B = b.cable || a.cable;
+    g.push(`<line x1="${A[0]}" y1="${A[1]}" x2="${A[2]}" y2="${A[3]}" stroke="${MUTED}" stroke-width="2"><animate attributeName="x1" values="${A[0]};${B[0]};${B[0]};${A[0]}" dur="${dur}s" repeatCount="indefinite" ${kt}/></line>`); }
+  const back = "#C9AEB9";
+  if (a.k2 || b.k2){ g.push(line("p","k2",back,7), line("k2","a2",back,7)); }
+  if (a.e2 || b.e2){ g.push(line("n","e2",back,6), line("e2","w2",back,6)); }
+  g.push(line("n","p",INK,9), line("p","k",INK,8), line("k","a",INK,7), line("a","f",INK,5), line("n","e",ROSE,6), line("e","w",ROSE,6));
+  ["n","e","w","p","k","a"].forEach(k => g.push(dot(k, 3.2, "#fff")));
+  if (a.hoop){ const A = a.hoop, B = b.hoop || a.hoop; g.push(`<ellipse cx="${A[0]}" cy="${A[1]}" rx="22" ry="6" fill="none" stroke="${ROSE}" stroke-width="3"><animate attributeName="cx" values="${A[0]};${B[0]};${B[0]};${A[0]}" dur="${dur}s" repeatCount="indefinite" ${kt}/></ellipse>`); }
+  g.push(dot("h", 8.5, INK));
+  if (a.db){ const k = a.db === "p" ? "p" : "w"; const A = pt(a,k), B = pt(b,k);
+    g.push(`<g><rect x="-7" y="-3" width="14" height="6" rx="2" fill="${MUTED}"/><rect x="-9" y="-5" width="4" height="10" rx="1.5" fill="${INK}"/><rect x="5" y="-5" width="4" height="10" rx="1.5" fill="${INK}"/>
+      <animateTransform attributeName="transform" type="translate" values="${A[0]} ${A[1]};${B[0]} ${B[1]};${B[0]} ${B[1]};${A[0]} ${A[1]}" dur="${dur}s" repeatCount="indefinite" ${kt}/></g>`); }
+  return g.join("");
+}
+const TEMPO = {plank:"Giữ yên, thở đều", sideplank:"Giữ yên, thở đều", walkrun:"Chạy chậm xen đi bộ", run:"Nhịp chạy đều", walk:"Bước nhanh, vung tay", incline:"Đi dốc đều chân", hoop:"Lắc hông trước sau", warm_gen:"Nhẹ nhàng làm nóng người", stretch:"Giữ mỗi tư thế 30 giây"};
+const DUR = {run:1.1, walkrun:1.6, walk:1.6, incline:1.8, hoop:1.2, warm_gen:1.6, plank:3.2, sideplank:3.2};
+
+/* món ăn vẽ phẳng: đĩa hoặc tô, mỗi nguyên liệu một hình */
+const FOOD = {
+  gao:(x,y)=>`<g transform="translate(${x} ${y})"><ellipse cx="0" cy="2" rx="17" ry="12" fill="#fff" stroke="#E8DCCF" stroke-width="1.5"/><circle cx="-6" cy="-2" r="2" fill="#F2EBE2"/><circle cx="4" cy="1" r="2" fill="#F2EBE2"/><circle cx="-1" cy="6" r="2" fill="#F2EBE2"/></g>`,
+  gaolut:(x,y)=>`<g transform="translate(${x} ${y})"><ellipse cx="0" cy="2" rx="15" ry="10" fill="#D9B98F"/><circle cx="-5" cy="0" r="2" fill="#C29B6B"/><circle cx="4" cy="4" r="2" fill="#C29B6B"/></g>`,
+  ga:(x,y)=>`<g transform="translate(${x} ${y})"><rect x="-17" y="-9" width="34" height="18" rx="8" fill="#E8B77A"/><path d="M-10 -6 l6 12 M-2 -6 l6 12 M6 -6 l6 12" stroke="#B9824A" stroke-width="2"/></g>`,
+  ca:(x,y)=>`<g transform="translate(${x} ${y})"><path d="M-18 0 q14 -13 28 0 q-14 13 -28 0z" fill="#F2D4B8" stroke="#D8A97F" stroke-width="1.5"/><path d="M10 0 l9 -7 v14z" fill="#F2D4B8" stroke="#D8A97F" stroke-width="1.5"/><path d="M-6 -4 v8 M0 -5 v10" stroke="#9BC48A" stroke-width="2"/></g>`,
+  tom:(x,y)=>`<g transform="translate(${x} ${y})"><path d="M-12 4 a7 7 0 1 1 9 -9" stroke="#F08A5D" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M3 6 a7 7 0 1 1 9 -9" stroke="#F08A5D" stroke-width="5" fill="none" stroke-linecap="round"/></g>`,
+  trung:(x,y)=>`<g transform="translate(${x} ${y})"><ellipse cx="-7" cy="0" rx="8" ry="10" fill="#fff" stroke="#E8DCCF"/><circle cx="-7" cy="1" r="4.5" fill="#F7C548"/><ellipse cx="8" cy="0" rx="8" ry="10" fill="#fff" stroke="#E8DCCF"/><circle cx="8" cy="1" r="4.5" fill="#F7C548"/></g>`,
+  rau:(x,y)=>`<g transform="translate(${x} ${y})"><path d="M-14 6 q4 -18 14 -14 q-2 12 -14 14z" fill="#6DB36A"/><path d="M0 8 q6 -18 16 -12 q-4 12 -16 12z" fill="#8FCB7B"/><path d="M-6 10 q2 -14 10 -12" stroke="#4E8E4C" stroke-width="1.5" fill="none"/></g>`,
+  bongcai:(x,y)=>`<g transform="translate(${x} ${y})"><circle cx="-6" cy="-3" r="6" fill="#4E9A4B"/><circle cx="4" cy="-5" r="6" fill="#5DAA57"/><circle cx="0" cy="2" r="6" fill="#4E9A4B"/><rect x="-2" y="4" width="4" height="8" fill="#9CC98A"/></g>`,
+  khoai:(x,y)=>`<g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="15" ry="8" fill="#8E5A8A" transform="rotate(-15)"/><ellipse cx="2" cy="-1" rx="9" ry="4.5" fill="#F4B26B" transform="rotate(-15)"/></g>`,
+  chuoi:(x,y)=>`<g transform="translate(${x} ${y})"><path d="M-14 -4 q14 18 28 0 q-14 10 -28 0z" fill="#F7D560" stroke="#D9B23E" stroke-width="1.5"/></g>`,
+  oat:(x,y)=>`<g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="18" ry="11" fill="#EFE1C8"/>${[[-8,-2],[-2,3],[5,-3],[9,3],[0,-5],[-6,5]].map(([a,b])=>`<ellipse cx="${a}" cy="${b}" rx="2.6" ry="1.6" fill="#D2B98C"/>`).join("")}</g>`,
+  banhmi:(x,y)=>`<g transform="translate(${x} ${y})"><path d="M-14 10 v-14 q0 -8 7 -8 q4 -4 7 0 q7 0 7 8 v14z" fill="#9A6B43"/><path d="M-10 8 v-11 q0 -5 5 -5 q3 -3 5 0 q5 0 5 5 v11z" fill="#C79B6A"/></g>`,
+  bo_tr:(x,y)=>`<g transform="translate(${x} ${y})"><path d="M0 -13 q12 4 12 14 a12 12 0 0 1 -24 0 q0 -10 12 -14z" fill="#5E8F3E"/><path d="M0 -9 q8 3 8 11 a8 8 0 0 1 -16 0 q0 -8 8 -11z" fill="#C9DE7A"/><circle cx="0" cy="3" r="4" fill="#8A5A2B"/></g>`,
+  suachua:(x,y)=>`<g transform="translate(${x} ${y})"><path d="M-10 -10 h20 l-3 20 h-14z" fill="#fff" stroke="#E2D6E8" stroke-width="1.5"/><ellipse cx="0" cy="-10" rx="10" ry="3" fill="#F7EFF8"/><circle cx="-3" cy="-11" r="2" fill="#E85C91"/><circle cx="3" cy="-11" r="2" fill="#F08A5D"/></g>`,
+  dualeo:(x,y)=>`<g transform="translate(${x} ${y})"><circle cx="-7" cy="0" r="6" fill="#9CCB6F" stroke="#5E8F3E" stroke-width="2"/><circle cx="6" cy="2" r="6" fill="#E8563F"/><circle cx="6" cy="2" r="2.5" fill="#F7A08C"/></g>`,
+  bo:(x,y)=>`<g transform="translate(${x} ${y})"><path d="M-16 -4 q8 -6 16 0 q8 -6 16 0 l-2 8 q-6 4 -14 0 q-8 4 -14 0z" fill="#8E3B2E"/><path d="M-10 0 h6 M4 0 h6" stroke="#C46A55" stroke-width="2"/></g>`,
+  heo:(x,y)=>`<g transform="translate(${x} ${y})">${[[-6,-2],[2,-4],[8,2],[-2,4],[-9,4]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="3.5" fill="#B5754E"/>`).join("")}</g>`,
+  dauhu:(x,y)=>`<g transform="translate(${x} ${y})"><rect x="-14" y="-8" width="12" height="12" rx="2" fill="#F6EBCB" stroke="#E2CF9C"/><rect x="0" y="-4" width="12" height="12" rx="2" fill="#F6EBCB" stroke="#E2CF9C"/></g>`,
+  bi:(x,y)=>`<g transform="translate(${x} ${y})"><path d="M-10 -6 q10 -6 20 0 q4 12 -10 14 q-14 -2 -10 -14z" fill="#F29A3B"/></g>`,
+  bun:(x,y)=>`<g transform="translate(${x} ${y})">${[-8,-3,2,7].map(a=>`<path d="M${a-6} -6 q6 6 0 12 q-6 6 0 10" stroke="#fff" stroke-width="2.5" fill="none" transform="translate(${a/2} 0)"/>`).join("")}<ellipse cx="0" cy="0" rx="16" ry="11" fill="none" stroke="#E8DCCF"/></g>`,
+  mien:(x,y)=>`<g transform="translate(${x} ${y})">${[-6,0,6].map(a=>`<path d="M${a} -9 q-6 6 0 10 q6 4 0 9" stroke="#D8CDB8" stroke-width="2" fill="none"/>`).join("")}</g>`,
+  traicay:(x,y)=>`<g transform="translate(${x} ${y})"><circle cx="-5" cy="0" r="8" fill="#F5A33A"/><path d="M-5 -8 q2 -4 6 -4" stroke="#5E8F3E" stroke-width="2" fill="none"/><circle cx="8" cy="3" r="6" fill="#B7D86B"/></g>`,
+  suadn:(x,y)=>`<g transform="translate(${x} ${y})"><rect x="-8" y="-12" width="16" height="22" rx="2" fill="#F3EAD3" stroke="#D9C9A0"/><rect x="-8" y="-4" width="16" height="6" fill="#9CCB6F"/></g>`,
+  sua:(x,y)=>`<g transform="translate(${x} ${y})"><path d="M-8 -12 h16 l-2 22 h-12z" fill="#fff" stroke="#D8D2DE" stroke-width="1.5"/><path d="M-7 -6 h14" stroke="#EFEAF2" stroke-width="4"/></g>`,
+  hat:(x,y)=>`<g transform="translate(${x} ${y})">${[[-6,-2],[0,-5],[6,-1],[-2,4],[5,5]].map(([a,b],i)=>`<ellipse cx="${a}" cy="${b}" rx="4" ry="3" fill="${i%2?"#B98552":"#D7A46A"}"/>`).join("")}</g>`,
+  whey:(x,y)=>`<g transform="translate(${x} ${y})"><rect x="-8" y="-12" width="16" height="24" rx="4" fill="#E85C91"/><rect x="-8" y="-12" width="16" height="6" rx="2" fill="#392630"/></g>`,
+  chia:()=>"", dau:()=>"", gia_vi:()=>""
+};
+const EAT = {
+  e_banhuot:["bun","ga","rau","dualeo"], e_pho:["bun","ga","rau"], e_bundo:["bun","tom","rau","bo"], e_chay:["dauhu","rau","bongcai","gao"],
+  e_bunrieu:["bun","dauhu","tom","rau"], e_comga:["gao","ga","rau","dualeo"], e_free:["bo","khoai","dualeo","rau"], e_tiec:["ga","tom","rau","gao"], e_tatnien:["ga","bo","rau","gao"]
+};
+const SOUP = {d_canh:"#F7D9A8", l_mien:"#F3E6C8", e_pho:"#F3E6C8", e_bundo:"#E8563F", e_bunrieu:"#F08A5D", b_oat:"#F3E6C8"};
+function dish(code, ings){
+  const keys = (EAT[code] || ings.map(i => i[0])).filter(k => FOOD[k] && !["chia","dau","gia_vi"].includes(k)).slice(0, 4);
+  const pos = [[100,54],[66,76],[134,76],[100,96]];
+  const soup = SOUP[code];
+  const base = soup
+    ? `<ellipse cx="100" cy="74" rx="66" ry="44" fill="#fff" stroke="#E8DCE3" stroke-width="3"/><ellipse cx="100" cy="70" rx="56" ry="34" fill="${soup}"/>`
+    : `<ellipse cx="100" cy="76" rx="74" ry="44" fill="#fff" stroke="#E8DCE3" stroke-width="3"/><ellipse cx="100" cy="76" rx="58" ry="32" fill="#FBF6F2"/>`;
+  return `<svg class="f-dish" viewBox="0 0 200 128" role="img" aria-label="Hình minh hoạ món ăn"><rect width="200" height="128" rx="14" fill="#FFF0F5"/>
+    <path d="M14 116 h172" stroke="#F3DCE6" stroke-width="6" stroke-linecap="round"/>${base}${keys.map((k, i) => `<g transform="translate(${pos[i][0]} ${pos[i][1]}) scale(${keys.length > 2 ? 1.35 : 1.7})">${FOOD[k](0, 0)}</g>`).join("")}
+    <path d="M178 30 v60 M172 30 v14 q6 6 12 0 v-14" stroke="#C9AEB9" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+}
+
+/* cảnh minh hoạ cho từng hoạt động */
+function scene(k){
+  const W = (inner, label) => `<svg class="f-scene" viewBox="0 0 200 120" role="img" aria-label="${label}"><rect width="200" height="120" rx="14" fill="#FFF0F5"/>${inner}</svg>`;
+  const pum = (x, y, s=1) => `<g transform="translate(${x} ${y}) scale(${s})"><circle cx="0" cy="-30" r="7" fill="${INK}"/><path d="M-6 -36 q6 -8 12 0" fill="${ROSE}"/><path d="M0 -22 L0 4 M0 4 L-7 26 M0 4 L7 26" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M0 -18 L-9 -4 M0 -18 L9 -4" stroke="${ROSE}" stroke-width="5" stroke-linecap="round"/></g>`;
+  const S = {
+    market: W(`<rect x="10" y="40" width="56" height="10" fill="${ROSE}"/><rect x="72" y="40" width="56" height="10" fill="#9CCB6F"/><rect x="134" y="40" width="56" height="10" fill="#F5A33A"/>
+      <rect x="14" y="50" width="48" height="30" fill="#FBE3EC"/><rect x="76" y="50" width="48" height="30" fill="#E8F3DD"/><rect x="138" y="50" width="48" height="30" fill="#FDEBD3"/>
+      ${FOOD.rau(38,66)}${FOOD.ca(100,66)}${FOOD.traicay(162,66)}${pum(100,108,0.7)}`, "Đi chợ"),
+    super: W(`${[20,60,100,140].map(x=>`<rect x="${x}" y="18" width="34" height="70" fill="#fff" stroke="${LINE}" stroke-width="2"/>${[30,50,70].map(y=>`<path d="M${x} ${y} h34" stroke="${LINE}" stroke-width="2"/><rect x="${x+4}" y="${y-8}" width="8" height="8" fill="#F7C548"/><rect x="${x+14}" y="${y-8}" width="8" height="8" fill="#9CCB6F"/><rect x="${x+24}" y="${y-8}" width="6" height="8" fill="${ROSE}"/>`).join("")}`).join("")}
+      <path d="M118 92 h40 l-6 14 h-28z" fill="none" stroke="${INK}" stroke-width="3"/><circle cx="128" cy="110" r="3" fill="${INK}"/><circle cx="150" cy="110" r="3" fill="${INK}"/>${pum(92,108,0.7)}`, "Siêu thị"),
+    gym: W(`<rect x="0" y="92" width="200" height="28" fill="#F3DCE6"/><path d="M30 30 v62 M80 30 v62 M30 30 h50" stroke="${MUTED}" stroke-width="4"/><path d="M40 60 h30" stroke="${INK}" stroke-width="4"/><rect x="34" y="54" width="6" height="12" fill="${INK}"/><rect x="70" y="54" width="6" height="12" fill="${INK}"/>
+      <rect x="120" y="70" width="60" height="8" rx="4" fill="${LINE}"/>${[126,138,150,162,174].map(x=>`<rect x="${x-3}" y="62" width="6" height="8" fill="${MUTED}"/>`).join("")}${pum(100,96,0.8)}`, "Phòng gym"),
+    yoga: W(`<rect x="30" y="96" width="140" height="8" rx="4" fill="${ROSE}"/><circle cx="100" cy="44" r="8" fill="${INK}"/><path d="M100 52 L100 78 L76 96 M100 78 L124 96 M100 58 L74 40 M100 58 L126 40" stroke="${INK}" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M150 30 q10 -10 20 0 q-10 10 -20 0" fill="#9CCB6F"/><rect x="156" y="30" width="8" height="20" fill="#C79B6A"/>`, "Lớp yoga"),
+    run: W(`<path d="M0 100 q60 -20 100 -6 t100 -10 v36 h-200z" fill="#E8F3DD"/><circle cx="160" cy="26" r="12" fill="#F7C548"/>${[24,52,176].map(x=>`<rect x="${x-2}" y="58" width="4" height="22" fill="#9A6B43"/><circle cx="${x}" cy="52" r="12" fill="#8FCB7B"/>`).join("")}${pum(100,88,0.8)}<path d="M80 70 h-12 M82 78 h-16" stroke="${ROSE}" stroke-width="2.5" stroke-linecap="round"/>`, "Chạy bộ ngoài trời"),
+    home: W(`<rect x="0" y="94" width="200" height="26" fill="#F3DCE6"/><rect x="24" y="24" width="44" height="34" fill="#fff" stroke="${LINE}" stroke-width="3"/><path d="M46 24 v34 M24 41 h44" stroke="${LINE}" stroke-width="2"/><rect x="60" y="94" width="90" height="6" rx="3" fill="${ROSE}"/>${pum(104,92,0.8)}<rect x="150" y="60" width="30" height="34" fill="#E9D5C4"/>`, "Tập tại nhà"),
+    shop: W(`<rect x="20" y="26" width="160" height="66" fill="#fff" stroke="${LINE}" stroke-width="3"/><path d="M20 26 h160 l-10 -14 h-140z" fill="${ROSE}"/>${[40,72,104,136].map(x=>`<path d="M${x} 70 q8 -12 22 -6 v8 h-22z" fill="${x%64?INK:MUTED}"/>`).join("")}<path d="M28 76 h144" stroke="${LINE}" stroke-width="3"/>${pum(100,112,0.55)}`, "Cửa hàng"),
+    unbox: W(`<rect x="62" y="50" width="76" height="52" fill="#E9C79B" stroke="#B98552" stroke-width="2"/><path d="M62 50 l-14 -16 h56 l-4 16 M138 50 l14 -16 h-48" fill="#F3DBB5" stroke="#B98552" stroke-width="2"/><path d="M100 30 v-14 M90 22 l10 -8 10 8" stroke="${ROSE}" stroke-width="3" fill="none" stroke-linecap="round"/><text x="100" y="82" font-size="13" font-weight="900" text-anchor="middle" fill="#8A5A2B">PUM THỬ</text>`, "Mở hộp"),
+    scale: W(`<rect x="66" y="40" width="68" height="62" rx="12" fill="#fff" stroke="${INK}" stroke-width="3"/><rect x="80" y="50" width="40" height="18" rx="4" fill="#F3EAF0"/><text x="100" y="64" font-size="13" font-weight="900" text-anchor="middle" fill="${INK}">__,_ kg</text><path d="M40 70 q-12 0 -12 12 M160 70 q12 0 12 12" stroke="${ROSE}" stroke-width="3" fill="none" stroke-dasharray="4 4"/>`, "Cân và đo"),
+    church: W(`<rect x="0" y="0" width="200" height="120" rx="14" fill="#2E2340"/><path d="M40 100 v-40 l60 -30 60 30 v40z" fill="#8A5A2B"/><path d="M40 60 l60 -30 60 30" stroke="#C79B6A" stroke-width="6" fill="none"/><path d="M100 10 v20 M92 18 h16" stroke="#F7C548" stroke-width="3"/>${[30,60,90,120,150,180].map((x,i)=>`<circle cx="${x}" cy="${104 - (i%2)*4}" r="3" fill="${i%2?"#F7C548":"#E85C91"}"/>`).join("")}<path d="M10 104 L190 100" stroke="#F7C548" stroke-width="1" stroke-dasharray="2 6"/><polygon points="168,50 176,80 160,80" fill="#5E8F3E"/><circle cx="168" cy="48" r="3" fill="#F7C548"/>`, "Đêm Noel ở nhà thờ"),
+    square: W(`<rect x="0" y="0" width="200" height="120" rx="14" fill="#2E2340"/>${[[40,30],[100,20],[160,34]].map(([x,y])=>`<g stroke="${ROSE}" stroke-width="2">${[0,45,90,135,180,225,270,315].map(a=>`<line x1="${x}" y1="${y}" x2="${x+14*Math.cos(a*Math.PI/180)}" y2="${y+14*Math.sin(a*Math.PI/180)}"/>`).join("")}</g>`).join("")}<rect x="50" y="70" width="100" height="16" fill="#E85C91"/><rect x="40" y="86" width="120" height="20" fill="#5A3E52"/>${[50,70,90,110,130,150].map(x=>`<circle cx="${x}" cy="112" r="5" fill="#C9AEB9"/>`).join("")}`, "Quảng trường đêm"),
+    flower: W(`${[20,50,80,110,140,170].map((x,i)=>`<rect x="${x-10}" y="78" width="20" height="18" fill="#C46A55"/><circle cx="${x}" cy="66" r="13" fill="${i%2?"#F7C548":"#F5A33A"}"/>${[0,72,144,216,288].map(a=>`<circle cx="${x+7*Math.cos(a*Math.PI/180)}" cy="${66+7*Math.sin(a*Math.PI/180)}" r="3" fill="#fff" opacity=".6"/>`).join("")}`).join("")}${pum(100,112,0.5)}`, "Chợ hoa Tết"),
+    clean: W(`<rect x="0" y="94" width="200" height="26" fill="#F3DCE6"/><rect x="120" y="20" width="56" height="44" fill="#DDF0FA" stroke="${LINE}" stroke-width="3"/><path d="M130 30 l10 10 M150 26 l14 14" stroke="#fff" stroke-width="3"/>${pum(80,92,0.8)}<path d="M94 74 L112 46" stroke="#9A6B43" stroke-width="4"/><path d="M106 42 h16 l-4 10 h-8z" fill="${ROSE}"/>`, "Dọn nhà Tết"),
+    banhchung: W(`<rect x="62" y="34" width="60" height="60" fill="#6DB36A" stroke="#3E7A3C" stroke-width="3"/><path d="M62 54 h60 M62 74 h60 M82 34 v60 M102 34 v60" stroke="#E8DCCF" stroke-width="3"/><rect x="132" y="54" width="40" height="40" fill="#F6EBCB" stroke="#E2CF9C"/><path d="M132 74 h40 M152 54 v40" stroke="#9CCB6F" stroke-width="2"/><text x="40" y="22" font-size="12" font-weight="900" fill="${INK}">1 khoanh = ?</text>`, "Bánh chưng"),
+    altar: W(`<rect x="30" y="70" width="140" height="10" fill="#9A6B43"/><rect x="40" y="80" width="10" height="26" fill="#9A6B43"/><rect x="150" y="80" width="10" height="26" fill="#9A6B43"/><path d="M60 70 q10 -20 24 0z" fill="#F5A33A"/><path d="M96 70 q12 -24 28 0z" fill="#E8563F"/><rect x="132" y="50" width="20" height="20" fill="#F7C548"/><path d="M100 40 q10 -8 18 2 q-8 8 -18 -2z" fill="#F08A5D"/>`, "Ông Công ông Táo"),
+    party: W(`<ellipse cx="100" cy="84" rx="84" ry="24" fill="#fff" stroke="${LINE}" stroke-width="3"/>${FOOD.ga(64,80)}${FOOD.tom(100,74)}${FOOD.rau(136,82)}${FOOD.gao(100,94)}<path d="M20 20 l8 8 M40 14 l2 10 M160 14 l-2 10 M180 20 l-8 8" stroke="${ROSE}" stroke-width="3" stroke-linecap="round"/>`, "Bữa tiệc"),
+    live: W(`<rect x="40" y="20" width="120" height="70" rx="8" fill="#fff" stroke="${INK}" stroke-width="3"/><circle cx="100" cy="50" r="12" fill="${INK}"/><path d="M80 82 q20 -24 40 0" fill="${INK}"/><rect x="48" y="28" width="30" height="12" rx="3" fill="#E8563F"/><text x="63" y="37" font-size="8" font-weight="900" text-anchor="middle" fill="#fff">LIVE</text><rect x="168" y="56" width="14" height="30" rx="4" fill="#9FD0E8"/><text x="175" y="104" font-size="9" font-weight="800" text-anchor="middle" fill="${INK}">1 lít</text>`, "Live"),
+    phone: W(`<rect x="70" y="10" width="60" height="100" rx="10" fill="#fff" stroke="${INK}" stroke-width="3"/>${[24,40,56,72].map(y=>`<rect x="78" y="${y}" width="16" height="12" rx="2" fill="${LINE}"/><rect x="98" y="${y+2}" width="24" height="4" rx="2" fill="${MUTED}"/><rect x="98" y="${y+8}" width="14" height="3" rx="1.5" fill="${ROSE}"/>`).join("")}<text x="150" y="40" font-size="12" font-weight="900" fill="${ROSE}">SALE</text>`, "Săn sale online"),
+    story: W(`${pum(70,92,0.9)}<rect x="96" y="20" width="90" height="40" rx="14" fill="#fff" stroke="${LINE}" stroke-width="2"/><path d="M104 58 l-10 12 l18 -10" fill="#fff" stroke="${LINE}" stroke-width="2"/><path d="M108 34 h66 M108 44 h46" stroke="${MUTED}" stroke-width="3" stroke-linecap="round"/>`, "Pum kể chuyện"),
+    cook: W(`<rect x="20" y="70" width="160" height="40" fill="#E9D5C4"/><ellipse cx="80" cy="66" rx="36" ry="10" fill="#4A4A4A"/><rect x="114" y="62" width="40" height="5" rx="2" fill="#4A4A4A"/>${FOOD.ga(80,60)}<path d="M70 44 q4 -8 0 -14 M82 42 q4 -8 0 -14 M94 44 q4 -8 0 -14" stroke="#C9AEB9" stroke-width="2.5" fill="none"/>${FOOD.rau(156,86)}`, "Nấu ăn")
+  };
+  return S[k] || "";
+}
 window.PUMART = {
+  dish, scene,
   ex(key){
+    const pr = EXPOSE[key]; if (!pr) return "";
+    const a = POSE[pr[0]], b = POSE[pr[1]], dur = DUR[key] || 2.6;
+    return `<figure class="f-anim"><svg class="f-pose" viewBox="0 0 120 120" role="img" aria-label="Hình động bài tập"><rect width="120" height="120" rx="14" fill="#FFF8F5"/>${anim(a, b, dur)}</svg>
+      <figcaption>${TEMPO[key] || "Xuống chậm 2 giây · lên 1 giây"}</figcaption></figure>`;
+  },
+  ex2(key){
     const pr = EXPOSE[key]; if (!pr) return "";
     const a = POSE[pr[0]], b = POSE[pr[1]];
     return `<svg class="f-pose" viewBox="0 0 260 122" role="img" aria-label="Hình minh hoạ 2 nhịp của bài tập">

@@ -393,6 +393,7 @@ function vProd(v, r){
   if (focus) prodTab = "quay";
   const x = S.vids["ep"+st.n] || {};
   v.innerHTML = `
+  ${FITMODE ? `<a class="btn ghost fback" href="index.html#/noi-dung/${st.day}">← Về Ngày ${st.day} trong app</a>` : ""}
   ${FITMODE ? `<nav class="daypick" aria-label="Chọn ngày">${T.stages.map(s=>`<a class="fday" href="#/san-xuat/${s.n}" ${s.n===st.n?'aria-current="page"':''}>${s.day}<small>${(dt=>`${+dt.slice(8)}/${+dt.slice(5,7)}`)(T.days[s.day-1].date)}</small></a>`).join("")}</nav>` : ""}
   <nav class="st-tabs" ${FITMODE?'style="display:none"':''} aria-label="Chọn tập">${T.test?`<a class="test" href="#/san-xuat/test" ${st.test?'aria-current="page"':''}>${esc(T.test.tab)}</a>`:""}${T.stages.map(s=>`<a href="#/san-xuat/${s.n}" ${s.n===st.n?'aria-current="page"':''}>Tập ${s.n} · ${esc(s.place.split(":")[0])}</a>`).join("")}</nav>
   ${st.test?`<p class="notice small testnote">Tập quay thử trước chuyến Thái: tập cách quay, cách nói tại chỗ và cách thu lồng tiếng sau. Mỗi cảnh có thêm mục <b>Bài tập</b>; cuối ngày điền phần <b>Bài test</b> trong mục Ghi chú.</p>
@@ -497,6 +498,9 @@ window.addEventListener("hashchange", () => TTS.stop());
 function refPics(v){ return v.split(" · ").map(x => { const m = x.trim().match(/^([a-z0-9_]+)\s*\((.+)\)$/); return m ? {k:m[1], cap:m[2]} : null; }).filter(Boolean); }
 function itemsHTML(items){ return `<dl class="lines">${items.map(it=>{
   if (it.k === "Bản đồ"){ const ms = it.v.split(" · ").map(x => x.split(" | ")).filter(m => m.length === 2); return `<dt>Bản đồ</dt><dd class="maps">${ms.map(([lab,q])=>`<a class="lnkbtn" style="background:var(--blush)" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q.trim())}" target="_blank" rel="noopener">${esc(lab.trim())}</a>`).join(" ")}</dd>`; }
+  if (it.k === "Minh hoạ"){ const A = window.PUMART; if (!A) return ""; const F2 = window.FIT || {};
+    const pics = it.v.split(" · ").map(x => { const [t, k] = x.split(":"); return t === "ex" ? A.ex(k) : t === "dish" ? A.dish(k, ((F2.recipes||{})[k]||{}).ing || []) : t === "scene" ? A.scene(k) : ""; }).join("");
+    return pics ? `<dt>Minh hoạ</dt><dd class="fpics">${pics}</dd>` : ""; }
   if (it.k === "Ảnh mẫu"){ const ps = refPics(it.v); return `<dt>Ảnh mẫu</dt><dd class="pics">${ps.map(p=>`<button type="button" class="pic" data-pic="${p.k}" data-cap="${esc(p.cap)}"><img src="${img(p.k)}" alt="${esc(p.cap)}" loading="lazy"><span>${esc(p.cap)}</span></button>`).join("")}</dd>`; }
   const lab = it.k==="Nói" ? "Nói tại chỗ" : it.k==="Nói thêm" ? "Nói thêm (nếu hứng)" : it.k==="Lồng tiếng" ? "Lồng tiếng (thu sau)" : (it.k||"·");
   const tts = /^(Nói|Lồng tiếng)/.test(it.k) ? `<span class="ttsbox"><button type="button" class="tts" data-tts aria-label="Đọc to đoạn này"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg><span>Nghe</span></button><button type="button" class="ttsr" data-ttsrate aria-label="Đổi tốc độ đọc">${TTS.rateLabel()}</button></span>` : "";
