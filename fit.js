@@ -83,7 +83,8 @@ function curDay(r){ const n = Number(r.a); return n >= 1 && n <= 45 ? n : defaul
 function shell(r){
   const navItems = ROUTES.filter(x => !x.mobileOnly);
   $("#nav").innerHTML = navItems.map(x => `<a href="#/${x.k}" ${r.k===x.k?'aria-current="page"':''}>${x.icon}<span>${x.name}</span></a>`).join("") +
-    `<a href="studio.html" class="oldlink">${ICON.old}<span>Studio dựng (bản cũ)</span></a>`;
+    `<a href="dung.html#/san-xuat/${100 + (DAY_ROUTES.includes(r.k) ? curDay(r) : defaultDay())}">${ICON.film}<span>Quay & dựng</span></a>` +
+    `<a href="studio.html" class="oldlink">${ICON.old}<span>Bản Thái Lan (lưu trữ)</span></a>`;
   const tabs = ROUTES.filter(x => x.tab || x.mobileOnly);
   const inMore = ["tien-do","mua-sam","tiep-thi","them"].includes(r.k);
   $("#tabbar").innerHTML = tabs.map(x => `<a href="#/${x.k}" ${(r.k===x.k || (x.k==="them" && inMore))?'aria-current="page"':''}>${x.icon}<span>${x.short||x.name}</span></a>`).join("");
@@ -262,17 +263,23 @@ function vContent(r){
   let html = dayPick(r, n);
   html += `<section class="f-hero one">${dayHead(d, "Nội dung")}<h1 class="disp h-sec-big">${esc(d.yt.title)}</h1>
     <p class="lead">YouTube ${esc(d.yt.len)} · ${d.tiktok.length} clip TikTok (30 giây – 3 phút)</p>
-    <p class="muted">Pum gắn clip trước 22:00; AI dựng trong đêm; đăng YouTube sáng hôm sau. Tập ngày thường đạt 8/10 là đăng, tập đặc biệt cần 9/10.</p></section>`;
+    <p class="muted">Pum gắn clip trước 22:00; AI dựng trong đêm; đăng YouTube sáng hôm sau. Tập ngày thường đạt 8/10 là đăng, tập đặc biệt cần 9/10.</p>
+    <div class="row f-mt"><a class="btn rose" href="dung.html#/san-xuat/${100 + n}">Mở Quay & dựng Ngày ${n}</a><span class="muted">Kịch bản từng cảnh, tải video lên Drive, gửi AI, duyệt bản nháp, bộ đăng bài</span></div></section>`;
   html += `<section class="card"><div class="sec-head"><h2 class="h-sec disp">Khung tập YouTube</h2><button class="btn small ghost" type="button" data-copy="${esc(d.yt.title)}">Chép tiêu đề</button></div>
     <ol class="f-parts">${d.yt.parts.map(p => `<li>${esc(p)}</li>`).join("")}</ol>
     <label class="f">Link tập đã đăng<input id="in-yt" type="url" value="${esc(c.yt||"")}" placeholder="https://youtube.com/…"></label></section>`;
   html += `<section class="card"><h2 class="h-sec disp">Cảnh cần quay</h2><ul class="check">${shots.map(([i, t]) => { const ok = !!sh[i]; return `<li class="${ok?"done":""}"><input type="checkbox" id="sc-${i}" data-sc="${i}" ${ok?"checked":""}><label for="sc-${i}"><span><b>${esc(t.t)}</b> · ${esc(t.film)}</span> <small class="muted">${esc(t.text)}</small></label></li>`; }).join("")}</ul></section>`;
   html += `<section class="card"><h2 class="h-sec disp">Clip TikTok</h2><ol class="f-tk">${d.tiktok.map((t, i) => `<li><p><b>${esc(t.hook)}</b></p><p class="muted">${esc(t.what)}</p>
       <div class="row"><input id="in-tk${i}" class="f-in" type="url" value="${esc(tk[i]||"")}" placeholder="Link clip đã đăng"><button class="btn small ghost" type="button" data-copy="${esc(t.hook)} ${esc(F.hashtag)} #giamcananTet #cungpumthu">Chép caption</button></div></li>`).join("")}</ol></section>`;
-  html += `<section class="card"><h2 class="h-sec disp">Gửi clip để dựng</h2>
+  html += `<section class="card"><h2 class="h-sec disp">Quay & dựng</h2>
+    <ol class="f-parts"><li>Mở <b>Quay & dựng Ngày ${n}</b>: xem kịch bản từng cảnh (nói tại chỗ, lồng tiếng, chữ trên hình), bấm "Đã quay" khi xong cảnh.</li>
+    <li>Sang <b>Dựng và đăng</b>: tải video vào từng cảnh (tự lên Google Drive), bấm Gửi cho AI.</li>
+    <li>Nhắn câu dựng trong chat Claude (project Pum Content Studio); AI gửi hướng dựng, Pum duyệt, AI dựng bản nháp để Pum góp ý.</li>
+    <li>Bước cuối có bộ đăng: tên tập, mô tả YouTube, thumbnail, caption TikTok.</li></ol>
+    <div class="row f-mt"><a class="btn rose" href="dung.html#/san-xuat/${100 + n}">Mở Quay & dựng Ngày ${n}</a><button class="btn ghost" type="button" data-copy="Dựng Ngày ${n} (tập ${100 + n}) series 45 ngày từ Pum Studio">Chép câu nhắn Claude</button></div>
+    <details class="f-ex f-mt"><summary>Chỉ có link thư mục Drive?</summary>
     <label class="f">Link thư mục Google Drive chứa clip hôm nay<input id="in-drive" type="url" value="${esc(c.drive||"")}" placeholder="https://drive.google.com/…"></label>
-    <div class="row"><button class="btn rose" type="button" data-savec="${n}">Lưu link</button><button class="btn ghost" type="button" data-copy="${esc(ask)}">Chép yêu cầu dựng gửi Claude</button></div>
-    <p class="muted">Công cụ dựng chi tiết (chọn take, làm đẹp, làm mờ biển số, bộ đăng bài) vẫn ở <a href="studio.html">Studio dựng bản cũ</a> trong lúc chuyển sang bản mới.</p></section>`;
+    <div class="row"><button class="btn small" type="button" data-savec="${n}">Lưu link</button><button class="btn small ghost" type="button" data-copy="${esc(ask)}">Chép yêu cầu dựng gửi Claude</button></div></details></section>`;
   html += `<section class="card"><h2 class="h-sec disp">Luật trung thực của series</h2><ul>${F.rules.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>`;
   html += pager(r, n);
   return html;
@@ -377,7 +384,8 @@ function vGrow(){
 function vMore(){
   return `<section class="f-hero one"><h1 class="disp h-hero">Thêm</h1><p class="lead">${esc(F.series)} · ${esc(F.hashtag)}</p></section>
   <div class="f-more">${ROUTES.filter(x => !x.tab && !x.mobileOnly).map(x => `<a class="card f-link" href="#/${x.k}">${x.icon}<b>${x.name}</b></a>`).join("")}
-  <a class="card f-link" href="studio.html">${ICON.old}<b>Studio dựng (bản cũ)</b><small class="muted">Test Buôn Mê và 7 tập Thái đã lưu trữ</small></a></div>
+  <a class="card f-link" href="dung.html#/san-xuat/${100 + defaultDay()}">${ICON.film}<b>Quay & dựng</b><small class="muted">Kịch bản từng cảnh, gửi AI dựng, bộ đăng bài</small></a>
+  <a class="card f-link" href="studio.html">${ICON.old}<b>Bản Thái Lan (lưu trữ)</b><small class="muted">Test Buôn Mê và 7 tập Thái</small></a></div>
   <p class="muted f-mt">${esc(S.sync)}</p>`;
 }
 

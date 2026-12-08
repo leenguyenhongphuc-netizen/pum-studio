@@ -1,5 +1,14 @@
 
 "use strict";
+/* Chế độ series 45 ngày: dùng công cụ Quay & dựng này cho từng ngày (tập 101–145) */
+const FITMODE = !!(window.FIT && window.PUMCFG && window.PUMCFG.fit);
+if (FITMODE && !window.TRIP){
+  const F = window.FIT, vn = iso => { const d = new Date(iso + "T00:00:00"); return `${d.getDate()}/${d.getMonth()+1}`; };
+  window.TRIP = {start:F.start, end:F.end, rate:800, tag:F.hashtag, series:F.series, test:null, budgetLines:[], credits:[], sources:[], activities:[],
+    stages: F.days.map((d, i) => { const nx = F.days[i+1]; return {n:100+d.n, fit:true, day:d.n, place:d.title, days:[d.n, d.n], img:"bmt_daquy", len:d.yt.len,
+      post: nx ? "sáng " + vn(nx.date) : "mùng 1 Tết", city:`NGÀY ${d.n}/45`, labels:[d.workout.title.split(":")[0].toUpperCase(), `${d.kcal} KCAL`, "PUM THỬ"], line:d.try}; }),
+    days: F.days.map(d => ({d:d.n, st:100+d.n, city:"Buôn Ma Thuột", date:d.date}))};
+}
 const T = window.TRIP;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -133,12 +142,25 @@ const planOf = k => { const p = (S.settings.plans||{})[k]; if (p != null && p !=
 /* ---------- khung ---------- */
 let toastTimer;
 function toast(t){ let el = $("#toast"); if (!el){ el = document.createElement("div"); el.id="toast"; el.className="toast"; el.setAttribute("role","status"); document.body.appendChild(el); } el.textContent = t; el.style.display="block"; clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.style.display="none", 2600); }
-function route(){ const h = location.hash.replace(/^#\/?/,"") || "hom-nay"; const [k, a, b] = h.split("/"); return {k, a, b}; }
+function route(){ const h = location.hash.replace(/^#\/?/,"") || "hom-nay"; const [k, a, b] = h.split("/");
+  if (FITMODE){ const fd = Math.max(1, Math.min(45, realTripDay())); return {k:"san-xuat", a: /^1\d\d$/.test(a||"") ? a : String(100+fd), b}; }
+  return {k, a, b}; }
 function renderShell(){
   const r = route();
   const cur = r.k === "hieu-ung" ? "kenh" : r.k;
   const items = ROUTES.map(x => `<a href="#/${x.k}" ${cur===x.k?'aria-current="page"':''}>${x.icon}<span>${x.name}</span></a>`).join("");
   $("#nav").innerHTML = items; $("#tabbar").innerHTML = ROUTES.map(x => `<a href="#/${x.k}" ${cur===x.k?'aria-current="page"':''}>${x.icon}<span>${x.tab||x.name}</span></a>`).join("");
+  if (FITMODE){
+    const fd = Number(r.a) - 100, L = [["hom-nay","Hôm nay"],["tap","Tập luyện"],["an","Ăn uống"],["noi-dung","Nội dung"],["dung","Quay & dựng"],["tien-do","Tiến độ"],["mua-sam","Mua sắm & review"],["tiep-thi","Tiếp thị"]];
+    const IC = ROUTES.find(x => x.k === "san-xuat").icon;
+    const SV = p => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+    const FI = {"hom-nay":SV('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'), tap:SV('<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'), an:SV('<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/>'), "noi-dung":SV('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/>'), "tien-do":SV('<path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/>'), "mua-sam":SV('<path d="M5 8h14l-1.5 11h-11z"/><path d="M9 8a3 3 0 0 1 6 0"/>'), "tiep-thi":SV('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')};
+    $("#nav").innerHTML = L.map(([k,t]) => k === "dung" ? `<a href="#/san-xuat/${r.a}" aria-current="page">${IC}<span>${t}</span></a>` : `<a href="index.html#/${k}${["hom-nay","tap","an","noi-dung"].includes(k)?"/"+fd:""}">${FI[k]}<span>${t}</span></a>`).join("");
+    $("#tabbar").innerHTML = [["hom-nay","Hôm nay"],["tap","Tập"],["an","Ăn"],["noi-dung","Nội dung"]].map(([k,t]) => `<a href="index.html#/${k}/${fd}">${FI[k]}<span>${t}</span></a>`).join("") + `<a href="#/san-xuat/${r.a}" aria-current="page">${IC}<span>Dựng</span></a>`;
+    $("#railFoot").innerHTML = `<img src="brand/hello.png" alt=""><b>Ngày ${fd}/45</b> · ${esc(T.series)}<br>${esc(S.sync)}`;
+    $("#syncTop").textContent = `Quay & dựng · ngày ${fd}`;
+    return;
+  }
   const d = tripDay();
   $("#railFoot").innerHTML = `<img src="brand/hello.png" alt=""><b>Thái Lan</b> · 7/12/2026 – 3/1/2027<br>${esc(S.sync)}`;
   $("#syncTop").textContent = d < 1 ? `còn ${1-d} ngày` : (d <= 28 ? `ngày ${d}/28` : "đã về");
@@ -371,23 +393,25 @@ function vProd(v, r){
   if (focus) prodTab = "quay";
   const x = S.vids["ep"+st.n] || {};
   v.innerHTML = `
-  <nav class="st-tabs" aria-label="Chọn tập">${T.test?`<a class="test" href="#/san-xuat/test" ${st.test?'aria-current="page"':''}>${esc(T.test.tab)}</a>`:""}${T.stages.map(s=>`<a href="#/san-xuat/${s.n}" ${s.n===st.n?'aria-current="page"':''}>Tập ${s.n} · ${esc(s.place.split(":")[0])}</a>`).join("")}</nav>
+  ${FITMODE ? `<nav class="daypick" aria-label="Chọn ngày">${T.stages.map(s=>`<a class="fday" href="#/san-xuat/${s.n}" ${s.n===st.n?'aria-current="page"':''}>${s.day}<small>${(dt=>`${+dt.slice(8)}/${+dt.slice(5,7)}`)(T.days[s.day-1].date)}</small></a>`).join("")}</nav>` : ""}
+  <nav class="st-tabs" ${FITMODE?'style="display:none"':''} aria-label="Chọn tập">${T.test?`<a class="test" href="#/san-xuat/test" ${st.test?'aria-current="page"':''}>${esc(T.test.tab)}</a>`:""}${T.stages.map(s=>`<a href="#/san-xuat/${s.n}" ${s.n===st.n?'aria-current="page"':''}>Tập ${s.n} · ${esc(s.place.split(":")[0])}</a>`).join("")}</nav>
   ${st.test?`<p class="notice small testnote">Tập quay thử trước chuyến Thái: tập cách quay, cách nói tại chỗ và cách thu lồng tiếng sau. Mỗi cảnh có thêm mục <b>Bài tập</b>; cuối ngày điền phần <b>Bài test</b> trong mục Ghi chú.</p>
   <label class="vtoggle"><span class="vt-txt"><b>Bản dậy muộn</b><small>8 giờ dậy, 9 giờ mới đi. Chỉ đổi buổi sáng, chiều giữ nguyên.</small></span><input type="checkbox" id="lateTog" role="switch" ${late?"checked":""}><span class="sw" aria-hidden="true"></span></label>`:""}
   <section class="ephead">
     <img src="${img(st.img)}" alt="">
     <div>
-      <p class="eyebrowless">${st.test?`Tập test · ${late?"bản dậy muộn":esc(st.when)} · ${esc(st.len)}`:`Tập ${st.n} · ngày ${st.days[0]}–${st.days[1]} · ${esc(st.len)} · đăng ${esc(x.postDate || st.post)}`}</p>
+      <p class="eyebrowless">${st.fit?`Ngày ${st.day}/45 · ${esc(st.len)} · đăng ${esc(x.postDate || st.post)}`:st.test?`Tập test · ${late?"bản dậy muộn":esc(st.when)} · ${esc(st.len)}`:`Tập ${st.n} · ngày ${st.days[0]}–${st.days[1]} · ${esc(st.len)} · đăng ${esc(x.postDate || st.post)}`}</p>
       <h1 class="disp">${esc(st.place)}</h1>
       <div id="stProg" class="muted small">Đang mở kịch bản…</div>
     </div>
   </section>
-  <details class="about" id="about"><summary>${st.test?"Câu hỏi và sợi chỉ của tập":"Câu hỏi, sợi chỉ và luật bạn chọn của tập"}</summary><div id="epQ" class="card" style="margin-top:6px">${esc(st.line)}</div></details>
+  <details class="about" id="about"><summary>${st.test||st.fit?"Câu hỏi và sợi chỉ của tập":"Câu hỏi, sợi chỉ và luật bạn chọn của tập"}</summary><div id="epQ" class="card" style="margin-top:6px">${esc(st.line)}</div></details>
   <div class="seg" role="group" aria-label="Phần" style="margin-top:14px">
     <button data-tab="quay" aria-pressed="${prodTab!=="dang"}">Quay và kịch bản</button>
     <button data-tab="dang" aria-pressed="${prodTab==="dang"}">Dựng và đăng</button>
   </div>
   <div id="prodBody"></div>`;
+  if (FITMODE){ const c = v.querySelector('.fday[aria-current="page"]'); if (c) c.scrollIntoView({inline:"center", block:"nearest"}); }
   v.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { prodTab = b.dataset.tab; LS.set("prodTab", prodTab); render(); });
   const lt = v.querySelector("#lateTog"); if (lt) lt.onchange = () => { LS.set("testVer", lt.checked ? "muon" : ""); TTS.stop(); render(); };
   loadScript(scN).then(sc => {
@@ -510,8 +534,8 @@ function renderShoot(body, sc, focus, st){
   const label = s => { if (s.kind === "day") return `Ngày ${s.d}<small>${esc(s.when.split(" ")[1]||"")}</small>`; const t = s.title.replace(/\s*\(.*\)$/,""); if (s.ch){ const m = t.match(/^(Chương \d+)\s*·\s*(.+)$/); return m ? `${esc(m[1])}<small>${esc(m[2])}</small>` : esc(t); } return `${esc(t)}<small>phần dựng</small>`; };
   const done = s => s.beats.length && s.beats.every(b => S.beats[b.key] && S.beats[b.key].shot);
   const idx = keys.indexOf(cur), sec = parts.find(p => secKey(p) === cur);
-  const nameOf = k => { if (k === "ghichu") return st.test ? "Bài test và ghi chú" : "Sổ tiền và ghi chú"; const p = parts.find(x => secKey(x) === k); return p.kind === "day" ? `Ngày ${p.d} · ${p.title}` : p.title.replace(/\s*\(.*\)$/,""); };
-  let html = `<nav class="daypick" aria-label="Chọn phần">${parts.map(p => `<button data-sec="${secKey(p)}" aria-pressed="${secKey(p)===cur}" class="${done(p)?"done":""}">${label(p)}</button>`).join("")}${lists.length?`<button data-sec="ghichu" aria-pressed="${cur==="ghichu"}">Ghi chú<small>${st.test?"bài test":"sổ tiền"}</small></button>`:""}</nav>`;
+  const nameOf = k => { if (k === "ghichu") return st.test ? "Bài test và ghi chú" : st.fit ? "TikTok và kiểm trước khi đăng" : "Sổ tiền và ghi chú"; const p = parts.find(x => secKey(x) === k); return p.kind === "day" ? `Ngày ${p.d} · ${p.title}` : p.title.replace(/\s*\(.*\)$/,""); };
+  let html = `<nav class="daypick" aria-label="Chọn phần">${parts.map(p => `<button data-sec="${secKey(p)}" aria-pressed="${secKey(p)===cur}" class="${done(p)?"done":""}">${label(p)}</button>`).join("")}${lists.length?`<button data-sec="ghichu" aria-pressed="${cur==="ghichu"}">Ghi chú<small>${st.test?"bài test":st.fit?"trước khi đăng":"sổ tiền"}</small></button>`:""}</nav>`;
   if (sec){
     const n = sec.beats.filter(b=>S.beats[b.key]&&S.beats[b.key].shot).length, o = sec.kind==="day" ? dayObj(sec.d) : null;
     html += `<section class="vsec" style="border-top:0;margin-top:8px;padding-top:6px" id="${cur}">
@@ -585,7 +609,7 @@ async function draftVO(btn, k){
   [S.curScript, ...Object.values(S.scripts)].filter(Boolean).forEach(c => (c.sections||[]).forEach(s => (s.beats||[]).forEach(b => { if (b.key === k){ beat = b; sec = s; } })));
   if (!beat) return; const x = S.beats[k] || {};
   btn.disabled = true; btn.textContent = "Claude đang viết…";
-  const prompt = `Sửa lời lồng tiếng cho một cảnh trong tập YouTube dài (30–50 phút) của kênh "Thử đi cùng Pum", loạt "${T.series}". Pum xưng Pum, gọi người xem là bạn. Giọng nói chuyện, câu ngắn, dễ đọc thành tiếng, tò mò, tinh nghịch vừa đủ. Không dùng "tuyệt vời", "hành trình", "khám phá", "ngon nhất", không văn vẻ.
+  const prompt = `Sửa lời lồng tiếng cho một cảnh trong tập YouTube dài (30–50 phút) của kênh "${FITMODE?"Cùng Pum Thử":"Thử đi cùng Pum"}", loạt "${T.series}". Pum xưng Pum, gọi người xem là bạn. Giọng nói chuyện, câu ngắn, dễ đọc thành tiếng, tò mò, tinh nghịch vừa đủ. Không dùng "tuyệt vời", "hành trình", "khám phá", "ngon nhất", không văn vẻ.
 Đoạn: ${sec.kind==="day"?`Ngày ${sec.d} · `:""}${sec.title}. Câu hỏi của đoạn: ${sec.q||"(không có)"}
 Cảnh: ${beat.title}
 Kịch bản cảnh:
@@ -632,7 +656,7 @@ function renderPost(body, sc, st){
     <label class="f" style="margin-top:14px">Tên tập trên YouTube<input type="text" id="pb-title" value="${esc(x.title||"")}" placeholder="${esc(sc.meta["Tên tập"]||"")}"></label>
     ${!x.title&&sc.meta["Tên tập"]?`<button class="btn small ghost" style="margin-top:8px" data-fill="title">Dùng tên gợi ý trong kịch bản</button>`:""}
   </section>
-  ${st.test?"":`<section class="pub">
+  ${st.test||st.fit?"":`<section class="pub">
     <h3 class="disp">Hiệu ứng của tập</h3>
     <p class="small muted" style="margin-bottom:12px">Nền xanh cho CapCut (Xóa nền › Phông xanh). Chuyển cảnh chung và cách dùng ở Cẩm nang › Hiệu ứng.</p>
     <div class="fxrow">${fxVid(`fx/youtube/mo_tap_${st.n}.webm`)}<div><b>Mở tập ${st.n}</b>${fxLinks([["Nền xanh",`fx/youtube/mo_tap_${st.n}_nenxanh.mp4`],["Nền trong",`fx/youtube/mo_tap_${st.n}.webm`]])}</div></div>
@@ -655,7 +679,7 @@ function renderPost(body, sc, st){
     <label class="f">Chương (dựng xong mới điền giờ thật vào chỗ __:__)<textarea id="pb-chapters" style="min-height:220px;font-variant-numeric:tabular-nums">${esc(x.chapters || chaptersFrom(sc))}</textarea></label>
     <label class="f" style="margin-top:14px">Mô tả YouTube<textarea id="pb-desc" style="min-height:160px">${esc(x.desc||"")}</textarea></label>
     ${x.descDraft?`<div class="draft" style="margin-top:10px"><p class="small muted" style="margin-bottom:6px;font-weight:800">Claude gợi ý từ ghi chú hiện trường</p><p style="white-space:pre-line">${esc(x.descDraft)}</p><button class="btn small ghost" style="margin-top:8px" data-usedesc="1">Dùng bản này</button></div>`:""}
-    <p class="small muted" style="margin-top:8px">Hashtag: #thudicungpum ${esc(T.tag)}</p>
+    <p class="small muted" style="margin-top:8px">Hashtag: ${FITMODE?"#cungpumthu":"#thudicungpum"} ${esc(T.tag)}</p>
     ${S.sample?`<button class="btn small ghost" style="margin-top:10px" data-desc="1">Nhờ Claude viết mô tả</button>`:""}
   </section>
   <section class="pub ${tiks.length&&tdone===tiks.length?"ok":""}">
@@ -891,7 +915,7 @@ function stepClips(sb, sc, st, e, stats){
   if (!parts.some(p => secKey(p) === cur)) cur = secKey(parts[0]);
   const sec = parts.find(p => secKey(p) === cur);
   const secName = s => s.title.replace(/\s*\(.*\)$/,"");
-  const epName = n === "testlate" ? "Tập test (dậy muộn)" : n === "test" ? "Tập test" : "Tập " + n;
+  const epName = n === "testlate" ? "Tập test (dậy muộn)" : n === "test" ? "Tập test" : Number(n) > 100 ? "Series 45 ngày/Ngày " + (Number(n) - 100) : "Tập " + n;
   const lab = s => { const t = secName(s); const m = t.match(/^(Chương \d+)\s*·\s*(.+)$/); const c = s.beats.filter(b => clipList(b.key).length).length;
     return `${esc(m ? m[1] : (s.kind==="day" ? "Ngày " + s.d : t))}<small>${c}/${s.beats.length} cảnh</small><i style="--p:${s.beats.length ? Math.round(c / s.beats.length * 100) : 0}%"></i>`; };
   const full = s => s.beats.length && s.beats.every(b => clipList(b.key).length);
@@ -1076,7 +1100,7 @@ function manifestText(sc){
 function stepSend(sb, sc, st, e, stats){
   const n = sc.n, parts = sc.sections.filter(s => s.kind !== "list");
   const missing = []; parts.forEach(p => p.beats.forEach(b => { if (!clipList(b.key).length) missing.push(`${p.title.replace(/\s*\(.*\)$/,"").replace(/^Chương \d+ · /,"")} · ${b.title}`); }));
-  const msg = `Dựng tập ${n === "testlate" ? "test (bản dậy muộn)" : n === "test" ? "test" : n} từ Pum Studio`;
+  const msg = Number(n) > 100 ? `Dựng Ngày ${Number(n) - 100} (tập ${n}) series 45 ngày từ Pum Studio` : `Dựng tập ${n === "testlate" ? "test (bản dậy muộn)" : n === "test" ? "test" : n} từ Pum Studio`;
   sb.innerHTML = `
   <section class="pub">
     <h3 class="disp">Gửi cho AI xem</h3>
@@ -1348,7 +1372,7 @@ async function postKit(box, sc, st, e){
 async function draftDesc(btn, sc, st){
   const notes = []; sc.sections.forEach(sec => (sec.beats||[]).forEach(b => { const y = S.beats[b.key]; if (y && y.note) notes.push(`- ${sec.kind==="day"?"Ngày "+sec.d+" · ":""}${b.title}: ${y.note}`); }));
   btn.disabled = true; btn.textContent = "Claude đang viết…";
-  const prompt = `Viết mô tả YouTube tiếng Việt cho một tập dài của kênh "Thử đi cùng Pum", loạt "${T.series}". Pum xưng Pum, gọi người xem là bạn. Giọng: câu ngắn, gần gũi, tinh nghịch vừa đủ. Không dùng "ngon nhất", "tuyệt vời", "hành trình", "khám phá", "chữa lành", "trải nghiệm đáng nhớ". Không emoji ở đầu dòng.
+  const prompt = `Viết mô tả YouTube tiếng Việt cho một tập dài của kênh "${FITMODE?"Cùng Pum Thử":"Thử đi cùng Pum"}", loạt "${T.series}". Pum xưng Pum, gọi người xem là bạn. Giọng: câu ngắn, gần gũi, tinh nghịch vừa đủ. Không dùng "ngon nhất", "tuyệt vời", "hành trình", "khám phá", "chữa lành", "trải nghiệm đáng nhớ". Không emoji ở đầu dòng.
 Tập ${st.n}: ${sc.meta["Tên tập"]||st.place}
 Câu hỏi của tập: ${sc.meta["Câu hỏi của tập"]||""}
 Ghi chú thật từ hiện trường:
