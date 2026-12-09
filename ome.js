@@ -56,6 +56,44 @@ const epStat = n => G("ep" + n).st || 0;
 const img = (k, cls) => `<img class="${cls || ""}" src="img/ome/${k}.jpg" alt="" loading="lazy">`;
 const ctxOf = k => (O.ctx.find(x => x.k === k) || {}).c || "";
 
+
+/* ---------- đọc to: giọng Hoài My đọc sẵn (audio/ome/), thiếu file thì dùng giọng của máy ---------- */
+const SILENT = "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABgAAAykAWlpaWlpaWlpaWlpaWlpaWnt7e3t7e3t7e3t7e3t7e3t7nJycnJycnJycnJycnJycnL29vb29vb29vb29vb29vb293t7e3t7e3t7e3t7e3t7e3t7/////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCowAAAAAAAAMpso+sIAAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=";
+const TTS = {
+  tok:0, cur:null, audio:null, url:null,
+  ok(){ return "speechSynthesis" in window && "SpeechSynthesisUtterance" in window; },
+  pick(){ const vs = (speechSynthesis.getVoices() || []).filter(v => /^vi(-|_|$)/i.test(v.lang));
+    for (const re of [/linh/i, /hoaimy|hoai my/i, /google/i, /female|nữ/i]){ const v = vs.find(x => re.test(x.name)); if (v) return v; }
+    return vs.find(v => v.localService) || vs[0] || null; },
+  clean(t){ return t.replace(/\([^)]*\)/g, " ").replace(/_{2,}/g, " … ").replace(/[“”"«»\[\]]/g, "").replace(/(^|\s)([AB]):\s*/g, "$1Cách $2. ").replace(/\s+/g, " ").trim(); },
+  async hash(t){ const b = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("").slice(0, 16); },
+  async clip(text){ const h = await this.hash(text); const r = await fetch(`audio/ome/${h}.mp3`); if (!r.ok) throw 0; return await r.blob(); },
+  mark(btn, on){ btn.classList.toggle("on", on); const sp = btn.querySelector("span"); if (sp) sp.textContent = on ? "Dừng" : "Nghe"; },
+  stop(){ this.tok++; try{ speechSynthesis.cancel(); }catch(e){} if (this.audio){ try{ this.audio.pause(); }catch(e){} }
+    if (this.url){ URL.revokeObjectURL(this.url); this.url = null; } if (this.cur) this.mark(this.cur, false); this.cur = null; },
+  play(btn, raw){
+    if (this.cur === btn){ this.stop(); return; }
+    this.stop(); const text = this.clean(raw); if (!text) return;
+    if (!this.audio){ this.audio = new Audio(); this.audio.preload = "auto"; }
+    const a = this.audio, tok = this.tok;
+    try{ a.src = SILENT; const p = a.play(); if (p) p.catch(() => {}); }catch(e){}
+    this.cur = btn; this.mark(btn, true);
+    this.clip(text).then(blob => { if (tok !== this.tok) return;
+      this.url = URL.createObjectURL(blob); a.src = this.url; a.onended = () => { if (tok === this.tok) this.stop(); };
+      const p = a.play(); if (p) p.catch(() => { if (tok === this.tok) this.speak(btn, text, tok); });
+    }).catch(() => { if (tok === this.tok) this.speak(btn, text, tok); });
+  },
+  speak(btn, text, tok){
+    if (!this.ok()){ this.stop(); toast("Máy này chưa đọc to được."); return; }
+    const u = new SpeechSynthesisUtterance(text); u.lang = "vi-VN"; const v = this.pick(); if (v) u.voice = v; u.rate = .95;
+    u.onend = u.onerror = () => { if (tok === this.tok) this.stop(); }; speechSynthesis.speak(u);
+    toast("Câu này chưa có giọng Hoài My, đang dùng giọng của máy.");
+  }
+};
+if ("speechSynthesis" in window) try{ speechSynthesis.getVoices(); }catch(e){}
+const SPK = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>`;
+const spk = raw => TTS.clean(fill(raw)).match(/[A-Za-zÀ-ỹ]/) ? `<button type="button" class="spk" data-spk="${esc(fill(raw))}" aria-label="Nghe giọng đọc mẫu">${SPK}<span>Nghe</span></button>` : "";
+
 /* ---------- icon ---------- */
 const I = {
   home:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
@@ -84,6 +122,7 @@ function shell(r){
 function render(){
   const r = route(); shell(r);
   const V = {"tong-quan":vHome, tap:r.a ? () => vEp(+r.a) : vList, viec:vTasks, xuong:vXuong, thoai:vVoice, "boi-canh":vCtx, "thi-truong":vMarket, "cai-dat":vSet, them:vMore}[r.k] || vHome;
+  if (render.last !== location.hash) TTS.stop();
   const y = window.scrollY; const same = render.last === location.hash;
   $("#view").innerHTML = V(); bind(); render.last = location.hash;
   if (!same) window.scrollTo(0, 0); else window.scrollTo(0, y);
@@ -147,8 +186,8 @@ function vEp(n){
       <label class="tick"><input type="checkbox" data-shot="${s.id}" ${shots[s.id] ? "checked" : ""}> Đã quay</label></div>
     <dl>
       <dt>Quay gì</dt><dd>${T(s.what)}</dd>
-      ${s.say ? `<dt class="say">Nói tại chỗ</dt><dd class="say">${T(s.say)}</dd>` : ""}
-      ${s.vo ? `<dt class="vo">Lồng tiếng</dt><dd class="vo">${T(s.vo)}</dd>` : ""}
+      ${s.say ? `<dt class="say">Nói tại chỗ ${spk(s.say)}</dt><dd class="say">${T(s.say)}</dd>` : ""}
+      ${s.vo ? `<dt class="vo">Lồng tiếng ${spk(s.vo)}</dt><dd class="vo">${T(s.vo)}</dd>` : ""}
       ${s.text ? `<dt>Chữ trên hình</dt><dd>${T(s.text)}</dd>` : ""}
       ${s.extra ? `<dt>Quay thêm</dt><dd>${T(s.extra)}</dd>` : ""}
     </dl></li>`).join("")}</ol>
@@ -249,6 +288,7 @@ function vMore(){ return `<h1 class="disp h-page">Thêm</h1><div class="more">${
 
 /* ---------- sự kiện ---------- */
 function bind(){
+  document.querySelectorAll("[data-spk]").forEach(b => b.onclick = () => TTS.play(b, b.dataset.spk));
   document.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => copy(b.dataset.copy));
   document.querySelectorAll("[data-copymd]").forEach(b => b.onclick = () => copy(md(+b.dataset.copymd)));
   document.querySelectorAll("[data-task]").forEach(c => c.onchange = () => put("t_" + c.dataset.task, {done:c.checked}));

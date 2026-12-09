@@ -18,7 +18,7 @@ rules: [
 voice: {
   lead: "Nói tại chỗ là chính, lồng tiếng chỉ để nối. Người xem tin vì nghe giọng thật lúc đang làm, nhất là lúc đo boss, hỏi thợ và thả boss vào nhà.",
   modes: [
-    {k:"tai_cho", name:"Nói tại chỗ", when:"Lúc đo boss, ở xưởng, thả boss vào nhà, phát hiện lỗi. Mọi khoảnh khắc có phản ứng thật.", how:"Đọc lướt câu gợi ý để nhớ ý rồi nói bằng giọng mình, chọn kiểu A hoặc B. Kẹp mic cài áo, đứng cách máy 1–1,5 m. Nói xong im 2 giây rồi mới tắt máy để dễ cắt."},
+    {k:"tai_cho", name:"Nói tại chỗ", when:"Lúc đo boss, ở xưởng, thả boss vào nhà, phát hiện lỗi. Mọi khoảnh khắc có phản ứng thật.", how:"Bấm Nghe để nghe Hoài My đọc mẫu cho quen nhịp, rồi nói lại bằng giọng mình, chọn kiểu A hoặc B. Kẹp mic cài áo, đứng cách máy 1–1,5 m. Nói xong im 2 giây rồi mới tắt máy để dễ cắt."},
     {k:"long_tieng", name:"Lồng tiếng", when:"Đoạn dựng nhanh nhiều cảnh (tập 4, 11), đoạn giải thích ngắn khi tại chỗ ồn (xưởng có máy cưa).", how:"Thu buổi tối ở phòng kín, điện thoại cách miệng 20 cm, dùng app ghi âm của điện thoại, gửi file vào thư mục clip của tập. Kể như kể cho bạn nghe, không đọc như MC. Sửa lời theo chuyện thật trước khi thu."},
     {k:"tieng_goc", name:"Tiếng gốc", when:"Lời thợ, lời bố mẹ, tiếng boss, tiếng xưởng.", how:"Giữ nguyên, có phụ đề chép đúng. Không viết sẵn lời cho người khác. Xin đồng ý trước khi quay."},
     {k:"khong_loi", name:"Không lời", when:"Tập 14 (bưu thiếp Tết) và cảnh quan sát.", how:"Chỉ tiếng môi trường và nhạc nhẹ có quyền dùng. Chữ trên hình kể thay lời."}
