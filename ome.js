@@ -50,6 +50,8 @@ const wd = iso => WD[new Date(iso + "T00:00:00").getDay()];
 function pets(){ const p = G("pets"); return {c1:p.c1 || "[Chó 1]", c2:p.c2 || "[Chó 2]", m:p.m || "[Mèo]"}; }
 const fill = s => { const p = pets(); return String(s || "").replace(/\{c1\}/g, p.c1).replace(/\{c2\}/g, p.c2).replace(/\{m\}/g, p.m); };
 const T = s => esc(fill(s)).replace(/___/g, '<span class="blank">___</span>').replace(/\[([^\]]+)\]/g, '<span class="br">[$1]</span>');
+const mmss = x => `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, "0")}`;
+const partK = p => ({"Hook":"hook","Nút thắt":"knot","Cao trào":"peak","Mồi tập sau":"tease"}[p] || "body");
 const VM = Object.fromEntries(O.voice.modes.map(m => [m.k, m]));
 const STAT = ["Chưa quay","Đang quay","Đã quay","Đã dựng","Đã đăng"];
 const epStat = n => G("ep" + n).st || 0;
@@ -159,7 +161,7 @@ function vList(){
   return `<h1 class="disp h-page">16 tập</h1><p class="lead muted">Tập 1–14 trước Tết, tập 15–16 sau Tết. Bấm một tập để xem kịch bản, cách quay và lời thoại.</p>
   <ol class="eplist">${O.eps.map(e => { const s = epStat(e.n), d = days(e.date);
     return `<li><a href="#/tap/${e.n}" class="ep s${s}"><span class="epn num">${e.n}</span>
-      <span class="epb"><b>${T(e.title)}</b><small>${wd(e.date)} ${dvn(e.date)} · ${e.len} · ${esc(e.tplName)} · ${VM[e.voice].name}</small></span>
+      <span class="epb"><b>${T(e.title)}</b><small>${wd(e.date)} ${dvn(e.date)} · ~${e.len} · ${VM[e.voice].name}</small></span>
       <span class="chip ${s>=4?"ok":s>=2?"sky":""}">${STAT[s]}</span>${s < 4 && d < 0 ? '<span class="late">trễ</span>' : ""}</a></li>`; }).join("")}</ol>`;
 }
 
@@ -170,19 +172,27 @@ function vEp(n){
   const prev = O.eps.find(x => x.n === n - 1), next = O.eps.find(x => x.n === n + 1);
   const done = e.shots.filter(s => shots[s.id]).length;
   return `<a class="lnk" href="#/tap">← 16 tập</a>
-  <p class="kick">Tập ${e.n}/16 · ${wd(e.date)} ${dvn(e.date)} · ${e.len} · mẫu <code>${esc(e.tpl)}</code></p>
+  <p class="kick">Tập ${e.n}/16 · ${wd(e.date)} ${dvn(e.date)} · dài ~${e.len}</p>
   <h1 class="disp h-page">${T(e.title)}</h1>
   <div class="imgs">${e.img.map(k => `<figure>${img(k)}<figcaption>${T(ctxOf(k))}</figcaption></figure>`).join("")}</div>
   <section class="card"><h2>Mục tiêu</h2><p>${T(e.goal)}</p>
     <h2>Chuẩn bị trước khi quay</h2><p class="pl">${T(e.prep)}</p>
     <div class="voicebox"><span class="chip sky">${ic("mic")} ${vm.name}</span><p class="small">${esc(vm.how)}</p></div></section>
+  <section class="card arc"><h2>Mạch kịch</h2><ol>
+    <li><b>Hook 3 giây đầu</b><span>${T(e.drama.hook)}</span></li>
+    <li><b>Nút thắt giữa tập</b><span>${T(e.drama.mid)}</span></li>
+    <li><b>Mồi tập sau</b><span>${T(e.drama.end)}</span></li></ol>
+    <p class="small muted">Drama chỉ lấy từ chuyện xảy ra thật. Chỗ nào không xảy ra thì bỏ, đừng diễn lại.</p></section>
   ${e.branches ? `<section class="card"><h2>Kịch bản rẽ nhánh · chọn theo chuyện xảy ra thật</h2><ul>${e.branches.map(b => `<li>${T(b)}</li>`).join("")}</ul></section>` : ""}
   ${e.rules ? `<section class="card"><h2>Thể lệ · Pum chốt trước khi đăng</h2><ul>${e.rules.map(b => `<li>${T(b)}</li>`).join("")}</ul></section>` : ""}
   <section><h2 class="h-sec sp">Hook <small class="muted">· chọn 1</small></h2>
     <div class="hooks">${e.hooks.map(h => `<button type="button" class="hook" data-copy="${esc(fill(h))}"><span>${T(h)}</span><small>Chép</small></button>`).join("")}</div></section>
   <section><h2 class="h-sec sp">Từng cảnh <small class="muted num">· đã quay ${done}/${e.shots.length}</small></h2>
-  <ol class="shots">${e.shots.map(s => `<li class="shot ${shots[s.id] ? "done" : ""}">
-    <div class="sh-h"><b class="num">${s.id}</b><span class="num muted">${String(s.sec).replace(".", ",")} giây</span>
+  <ol class="shots">${(() => { let t = 0; return e.shots.map((s, i) => { const a = t; t += s.sec; let head = "";
+    if (!i || e.shots[i-1].part !== s.part){ let b = a; for (let j = i; j < e.shots.length && e.shots[j].part === s.part; j++) b += e.shots[j].sec;
+      head = `<li class="part p-${partK(s.part)}"><b>${esc(s.part)}</b><span class="num">${mmss(a)}–${mmss(b)}</span></li>`; }
+    return head + `<li class="shot ${shots[s.id] ? "done" : ""}">
+    <div class="sh-h"><b class="num">${s.id}</b><span class="num muted">${mmss(a)} · ${String(s.sec).replace(".", ",")} giây</span>
       <label class="tick"><input type="checkbox" data-shot="${s.id}" ${shots[s.id] ? "checked" : ""}> Đã quay</label></div>
     <dl>
       <dt>Quay gì</dt><dd>${T(s.what)}</dd>
@@ -190,8 +200,8 @@ function vEp(n){
       ${s.vo ? `<dt class="vo">Lồng tiếng ${spk(s.vo)}</dt><dd class="vo">${T(s.vo)}</dd>` : ""}
       ${s.text ? `<dt>Chữ trên hình</dt><dd>${T(s.text)}</dd>` : ""}
       ${s.extra ? `<dt>Quay thêm</dt><dd>${T(s.extra)}</dd>` : ""}
-    </dl></li>`).join("")}</ol>
-  <p class="small muted">Mini Pum: ${esc(e.mini)}, một lần ở cảnh cuối. Mỗi cảnh quay dư gấp 2–3 lần thời lượng dựng.</p></section>
+    </dl></li>`; }).join(""); })()}</ol>
+  <p class="small muted">Mỗi cảnh quay dư gấp 2–3 lần thời lượng dựng. Mini Pum xuất hiện một lần ở cảnh cuối.</p></section>
   ${e.fallback ? `<section class="notice"><b>Không có sự cố thật?</b> ${T(e.fallback)}</section>` : ""}
   <section class="card"><h2>Đăng bài</h2>
     <p><b>Lời mời cuối:</b> ${T(e.cta)}</p>
@@ -212,10 +222,12 @@ function vEp(n){
 }
 function md(n){
   const e = O.eps.find(x => x.n === n), F = s => fill(s);
-  const L = [`# Ổ Mê · Tập ${e.n}/16 · ${F(e.title)}`, "", `Đăng: ${dvn(e.date)} · ${e.len} · mẫu ${e.tpl} · ${VM[e.voice].name}`, "", `**Mục tiêu:** ${F(e.goal)}`, "", `**Chuẩn bị:** ${F(e.prep)}`, "", `**Hook:** ${e.hooks.map(F).join(" / ")}`, ""];
+  const L = [`# Ổ Mê · Tập ${e.n}/16 · ${F(e.title)}`, "", `Đăng: ${dvn(e.date)} · dài ~${e.len} · ${VM[e.voice].name}`, "", `**Mục tiêu:** ${F(e.goal)}`, "", `**Chuẩn bị:** ${F(e.prep)}`, "", `**Hook:** ${e.hooks.map(F).join(" / ")}`, ""];
   (e.branches || []).forEach(b => L.push("- " + F(b)));
   (e.rules || []).forEach(b => L.push("- " + F(b)));
-  e.shots.forEach(s => { L.push(`## ${s.id} · ${s.sec} giây`, `- **Quay gì:** ${F(s.what)}`); if (s.say) L.push(`- **Nói tại chỗ:** ${F(s.say)}`); if (s.vo) L.push(`- **Lồng tiếng:** ${F(s.vo)}`); if (s.text) L.push(`- **Chữ trên hình:** ${F(s.text)}`); if (s.extra) L.push(`- **Quay thêm:** ${F(s.extra)}`); L.push(""); });
+  L.splice(6, 0, `**Hook:** ${F(e.drama.hook)} · **Nút thắt:** ${F(e.drama.mid)} · **Mồi tập sau:** ${F(e.drama.end)}`, "");
+  let tt = 0;
+  e.shots.forEach(s => { L.push(`## ${s.id} · ${s.part} · ${mmss(tt)} · ${s.sec} giây`, `- **Quay gì:** ${F(s.what)}`); tt += s.sec; if (s.say) L.push(`- **Nói tại chỗ:** ${F(s.say)}`); if (s.vo) L.push(`- **Lồng tiếng:** ${F(s.vo)}`); if (s.text) L.push(`- **Chữ trên hình:** ${F(s.text)}`); if (s.extra) L.push(`- **Quay thêm:** ${F(s.extra)}`); L.push(""); });
   L.push(`**Lời mời:** ${F(e.cta)}`, "", `**Caption:** ${F(e.caption)}`, "", e.tags);
   const st = G("ep" + n); if (st.memo) L.push("", `**Ghi chú thật của Pum:** ${st.memo}`); if (st.clip) L.push(`**Clip:** ${st.clip}`);
   return L.join("\n");
