@@ -174,7 +174,7 @@ function vEp(n){
   <h1 class="disp h-page">${T(e.title)}</h1>
   <div class="imgs">${e.img.map(k => `<figure>${img(k)}<figcaption>${T(ctxOf(k))}</figcaption></figure>`).join("")}</div>
   <section class="card"><h2>Mục tiêu</h2><p>${T(e.goal)}</p>
-    <h2>Chuẩn bị trước khi quay</h2><p>${T(e.prep)}</p>
+    <h2>Chuẩn bị trước khi quay</h2><p class="pl">${T(e.prep)}</p>
     <div class="voicebox"><span class="chip sky">${ic("mic")} ${vm.name}</span><p class="small">${esc(vm.how)}</p></div></section>
   ${e.branches ? `<section class="card"><h2>Kịch bản rẽ nhánh · chọn theo chuyện xảy ra thật</h2><ul>${e.branches.map(b => `<li>${T(b)}</li>`).join("")}</ul></section>` : ""}
   ${e.rules ? `<section class="card"><h2>Thể lệ · Pum chốt trước khi đăng</h2><ul>${e.rules.map(b => `<li>${T(b)}</li>`).join("")}</ul></section>` : ""}
