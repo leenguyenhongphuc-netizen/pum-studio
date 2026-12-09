@@ -155,8 +155,8 @@ function renderShell(){
     const IC = ROUTES.find(x => x.k === "san-xuat").icon;
     const SV = p => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
     const FI = {"hom-nay":SV('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'), tap:SV('<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'), an:SV('<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/>'), "noi-dung":SV('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/>'), "tien-do":SV('<path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/>'), "mua-sam":SV('<path d="M5 8h14l-1.5 11h-11z"/><path d="M9 8a3 3 0 0 1 6 0"/>'), "tiep-thi":SV('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')};
-    $("#nav").innerHTML = L.map(([k,t]) => k === "dung" ? `<a href="#/san-xuat/${r.a}" aria-current="page">${IC}<span>${t}</span></a>` : `<a href="index.html#/${k}${["hom-nay","tap","an","noi-dung"].includes(k)?"/"+fd:""}">${FI[k]}<span>${t}</span></a>`).join("");
-    $("#tabbar").innerHTML = [["hom-nay","Hôm nay"],["tap","Tập"],["an","Ăn"],["noi-dung","Nội dung"]].map(([k,t]) => `<a href="index.html#/${k}/${fd}">${FI[k]}<span>${t}</span></a>`).join("") + `<a href="#/san-xuat/${r.a}" aria-current="page">${IC}<span>Dựng</span></a>`;
+    $("#nav").innerHTML = L.map(([k,t]) => k === "dung" ? `<a href="#/san-xuat/${r.a}" aria-current="page">${IC}<span>${t}</span></a>` : `<a href="pum.html#/${k}${["hom-nay","tap","an","noi-dung"].includes(k)?"/"+fd:""}">${FI[k]}<span>${t}</span></a>`).join("");
+    $("#tabbar").innerHTML = [["hom-nay","Hôm nay"],["tap","Tập"],["an","Ăn"],["noi-dung","Nội dung"]].map(([k,t]) => `<a href="pum.html#/${k}/${fd}">${FI[k]}<span>${t}</span></a>`).join("") + `<a href="#/san-xuat/${r.a}" aria-current="page">${IC}<span>Dựng</span></a>`;
     $("#railFoot").innerHTML = `<img src="brand/hello.png" alt=""><b>Ngày ${fd}/45</b> · ${esc(T.series)}<br>${esc(S.sync)}`;
     $("#syncTop").textContent = `Quay & dựng · ngày ${fd}`;
     return;
@@ -393,7 +393,7 @@ function vProd(v, r){
   if (focus) prodTab = "quay";
   const x = S.vids["ep"+st.n] || {};
   v.innerHTML = `
-  ${FITMODE ? `<a class="btn ghost fback" href="index.html#/noi-dung/${st.day}">← Về Ngày ${st.day} trong app</a>` : ""}
+  ${FITMODE ? `<a class="btn ghost fback" href="pum.html#/noi-dung/${st.day}">← Về Ngày ${st.day} trong app</a>` : ""}
   ${FITMODE ? `<nav class="daypick" aria-label="Chọn ngày">${T.stages.map(s=>`<a class="fday" href="#/san-xuat/${s.n}" ${s.n===st.n?'aria-current="page"':''}>${s.day}<small>${(dt=>`${+dt.slice(8)}/${+dt.slice(5,7)}`)(T.days[s.day-1].date)}</small></a>`).join("")}</nav>` : ""}
   <nav class="st-tabs" ${FITMODE?'style="display:none"':''} aria-label="Chọn tập">${T.test?`<a class="test" href="#/san-xuat/test" ${st.test?'aria-current="page"':''}>${esc(T.test.tab)}</a>`:""}${T.stages.map(s=>`<a href="#/san-xuat/${s.n}" ${s.n===st.n?'aria-current="page"':''}>Tập ${s.n} · ${esc(s.place.split(":")[0])}</a>`).join("")}</nav>
   ${st.test?`<p class="notice small testnote">Tập quay thử trước chuyến Thái: tập cách quay, cách nói tại chỗ và cách thu lồng tiếng sau. Mỗi cảnh có thêm mục <b>Bài tập</b>; cuối ngày điền phần <b>Bài test</b> trong mục Ghi chú.</p>

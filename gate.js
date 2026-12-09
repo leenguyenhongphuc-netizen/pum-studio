@@ -57,7 +57,7 @@ async function enter(p, remember){
   const ok = await rpc("pum_check", {p});
   if (!ok) return false;
   PASS = p; AES = await deriveKey(p);
-  const r = await fetch(CFG.data + "?v=" + window.PUMV); const js = await dec(await r.arrayBuffer());
+  const r = await fetch(CFG.data + "?v=" + window.PUMV); const js = CFG.plain ? await r.text() : await dec(await r.arrayBuffer());
   (new Function(js))();
   if (remember){ try{ localStorage.setItem("pum:pass", p); }catch(_){} }
   document.getElementById("gate").classList.add("hide");
