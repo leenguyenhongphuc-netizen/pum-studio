@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ổ Mê cho golden · từng bước</title>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap&subset=vietnamese" rel="stylesheet">
+<style>
+:root{--bg:#F7F1E3;--paper:#FFFCF5;--brown:#4A3428;--ink:#3A2A20;--muted:#75645A;--peach:#F5B69E;--peach2:#FBE0D4;--sky:#8DB9F0;--sky2:#DCE9FB;--line:#E7DCC6;--ok:#2F7D5B;--ok2:#DDF0E5;--bad:#B3261E;--bad2:#FBE3E0}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--ink);font-family:'Nunito',system-ui,sans-serif;font-size:17px;font-weight:600;line-height:1.5;-webkit-text-size-adjust:100%}
+h1,h2,h3{margin:0;line-height:1.15;font-weight:900;text-wrap:balance}
+p{margin:0 0 10px}
+b,strong{font-weight:900}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:640px;margin:0 auto;padding:14px 14px calc(170px + env(safe-area-inset-bottom))}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:var(--paper);border-bottom:1px solid var(--line)}
+.top a,.reload{display:inline-flex;align-items:center;min-height:44px;font-weight:900;text-decoration:none;color:var(--brown)}
+.reload{border:0;background:var(--peach2);border-radius:999px;padding:0 14px;font-size:14px}
+.reload.new{background:var(--brown);color:#fff}
+.sync{font-size:12px;color:var(--muted)}
+h1{font-size:28px;margin:6px 0 8px}
+h2{font-size:21px;margin:22px 0 8px}
+h3{font-size:18px;margin:0 0 6px}
+.kick{font-size:14px;font-weight:900;color:var(--muted)}
+.muted{color:var(--muted)}.small{font-size:14px;line-height:1.45}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px;margin:0 0 12px}
+.warn{background:var(--bad2);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+.tip{background:var(--sky2);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;border:0;border-radius:999px;background:var(--brown);color:#fff;font-weight:900;font-size:18px;text-decoration:none;padding:8px 18px;text-align:center}
+.btn.alt{background:var(--peach2);color:var(--brown)}
+.btn.sm{min-height:44px;font-size:15px;width:auto}
+ol.do{list-style:none;margin:0;padding:0;counter-reset:d}
+ol.do li{counter-increment:d;position:relative;padding:0 0 14px 46px}
+ol.do li:before{content:counter(d);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--peach);color:var(--brown);display:flex;align-items:center;justify-content:center;font-weight:900}
+.fig{background:#fff;border:1px solid var(--line);border-radius:18px;padding:8px;margin:0 0 12px}
+.fig svg{display:block;width:100%;height:auto;max-height:72vh;margin:0 auto}
+.fig figcaption{font-size:13px;color:var(--muted);padding:6px 6px 2px}
+figure{margin:0}
+.v3d{position:relative;width:100%;aspect-ratio:1/1.05;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:0 0 6px;touch-action:none}
+.v3d canvas{display:block;width:100%;height:100%}
+.v3d .hint{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--muted);pointer-events:none}
+.v3d .rst{position:absolute;right:8px;top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:0 0 12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.pts{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
+.pts button{display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:center;width:100%;text-align:left;border:2px solid var(--line);border-radius:14px;background:var(--paper);padding:8px 10px;min-height:52px;font-weight:700}
+.pts button[aria-pressed=true]{border-color:var(--brown);background:#fff}
+.pts .n{width:32px;height:32px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900}
+.pts .m{font-variant-numeric:tabular-nums}
+.chap{display:block;width:100%;text-decoration:none;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:0 0 10px}
+.chap .r{display:flex;justify-content:space-between;gap:10px;font-weight:900}
+.bar{height:8px;border-radius:99px;background:var(--line);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.list a{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;padding:8px 14px;background:var(--paper);border:1px solid var(--line);border-radius:14px;margin:0 0 6px;text-decoration:none}
+.list a.done{background:var(--ok2)}
+.chk{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:12px;margin:0 0 6px;min-height:52px;font-weight:700}
+.chk .bx{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--brown);display:flex;align-items:center;justify-content:center;font-weight:900}
+.chk[aria-pressed=true]{background:var(--ok2)}
+.chk[aria-pressed=true] .bx{background:var(--ok);border-color:var(--ok);color:#fff}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 12px}
+.seg button{border:2px solid var(--line);background:var(--paper);border-radius:14px;padding:10px;min-height:58px;font-weight:900;font-size:15px}
+.seg button[aria-pressed=true]{border-color:var(--brown);background:var(--peach2)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grid a{display:flex;align-items:center;justify-content:center;min-height:52px;background:var(--paper);border:1px solid var(--line);border-radius:12px;text-decoration:none;font-weight:900}
+.nav2{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:6;background:linear-gradient(transparent,var(--bg) 28%);padding:18px 12px 10px}
+.nav2 div{max-width:616px;margin:0 auto;display:grid;grid-template-columns:64px 1fr;gap:8px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:7;display:grid;grid-template-columns:repeat(4,1fr);background:var(--paper);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar a{display:flex;align-items:center;justify-content:center;min-height:58px;font-size:14px;font-weight:900;color:var(--muted);text-decoration:none;text-align:center;line-height:1.2}
+.tabbar a[aria-current=page]{color:var(--brown);box-shadow:inset 0 3px 0 var(--brown)}
+.gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+.gate.hide{display:none}
+.gate-box{width:min(360px,100%);display:grid;gap:12px}
+.gate-box input{width:100%;font:inherit;min-height:50px;border:2px solid var(--line);border-radius:14px;padding:0 14px;background:#fff}
+.gate-in{display:grid;grid-template-columns:1fr 68px;gap:6px}
+.gate-in button{border:0;border-radius:14px;background:var(--peach2);font-weight:900}
+.gate-msg{color:var(--bad);min-height:1.5em;margin:0}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="top"><a href="./">‹ Studio</a><span class="sync" id="sync"></span><button class="reload" data-reload><span>Tải lại</span></button></div>
+<main class="wrap" id="app"></main>
+<div id="nav2"></div>
+<nav class="tabbar" id="tabs" aria-label="Chuyển mục"></nav>
+
+<div id="gate" class="gate"><form id="gateForm" class="gate-box" novalidate>
+  <h1>Ổ Mê cho golden</h1>
+  <p id="gateSub">Hướng dẫn từng bước cho người mới</p>
+  <label for="gatePass">Mật khẩu</label>
+  <span class="gate-in"><input id="gatePass" type="password" inputmode="numeric" autocomplete="current-password" required><button type="button" id="gateEye" aria-label="Hiện mật khẩu">Hiện</button></span>
+  <button class="btn" type="submit" id="gateBtn">Vào xưởng</button>
+  <p id="gateMsg" class="gate-msg" role="status"></p>
+  <p class="small muted">Dùng chung mật khẩu Pum Studio. Mỗi máy chỉ nhập một lần.</p>
+</form></div>
+<script>
+(function(){
+  document.addEventListener("click", function(e){ if (e.target.closest("[data-reload]")) location.replace(location.pathname + "?r=" + Date.now() + location.hash); });
+})();
+</script>
+<script src="lib/three.min.js"></script><script src="lib/OrbitControls.js"></script>
+<script>window.PUMV='97004000'</script><script>window.PUMCFG={data:"nha-data.js",plain:true,app:"nha.js",target:"2027-02-06T00:00:00",sub:"Hướng dẫn từng bước cho người mới"}</script><script src="gate.js?v=97004000"></script>
+</body>
+</html>

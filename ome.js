@@ -4,13 +4,14 @@ const O = window.OME;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 const S = {f:{}, db:null, sync:"Đang mở…"};
-const LS = { get(k, d){ try{ const v = localStorage.getItem("ome:"+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
-             set(k, v){ try{ localStorage.setItem("ome:"+k, JSON.stringify(v)); }catch(e){} } };
-const G = id => S.f["o_" + id] || {};
+const PF = O.pfx || "o_", PLAB = O.petLabels || [["c1","Chó 1"],["c2","Chó 2"],["m","Mèo Anh lông dài"]], NEP = O.eps.length;
+const LS = { get(k, d){ try{ const v = localStorage.getItem("ome:"+(O.branch ? O.branch + ":" : "")+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+             set(k, v){ try{ localStorage.setItem("ome:"+(O.branch ? O.branch + ":" : "")+k, JSON.stringify(v)); }catch(e){} } };
+const G = id => S.f[PF + id] || {};
 
 /* ---------- lưu ---------- */
 async function put(id, data, quiet){
-  const k = "o_" + id;
+  const k = PF + id;
   S.f[k] = Object.assign({}, S.f[k] || {}, data);
   if (S.db){ try{ await S.db.doc("prep/" + k).set(S.f[k]); }catch(e){ toast("Chưa lưu được, thử lại sau."); } }
   else LS.set("f", S.f);
@@ -27,7 +28,7 @@ async function boot(){
     if (!db){ S.sync = "Lưu trên máy này"; render(); return; }
     S.db = db; S.sync = "Đang đồng bộ…"; syncLabel();
     db.collection("prep").onSnapshot(snap => {
-      const o = {}; snap.docs.forEach(d => { if (/^o_/.test(d.id)) o[d.id] = d.data(); });
+      const o = {}; snap.docs.forEach(d => { if (d.id.indexOf(PF) === 0) o[d.id] = d.data(); });
       const same = canon(o) === canon(S.f); S.f = o; LS.set("f", S.f);
       if (S.sync !== "Đã đồng bộ"){ S.sync = "Đã đồng bộ"; syncLabel(); }
       if (!same && !editing()) renderSoon();
@@ -47,7 +48,7 @@ const days = iso => Math.round((new Date(iso + "T00:00:00") - new Date(todayISO(
 const dvn = iso => { const d = new Date(iso + "T00:00:00"); return `${d.getDate()}/${d.getMonth()+1}`; };
 const WD = ["CN","T2","T3","T4","T5","T6","T7"];
 const wd = iso => WD[new Date(iso + "T00:00:00").getDay()];
-function pets(){ const p = G("pets"); return {c1:p.c1 || "[Chó 1]", c2:p.c2 || "[Chó 2]", m:p.m || "[Mèo]"}; }
+function pets(){ const p = G("pets"), r = {}; PLAB.forEach(([k, t]) => r[k] = p[k] || "[" + t + "]"); return Object.assign({c1:"[Chó 1]", c2:"[Chó 2]", m:"[Mèo]"}, r); }
 const fill = s => { const p = pets(); return String(s || "").replace(/\{c1\}/g, p.c1).replace(/\{c2\}/g, p.c2).replace(/\{m\}/g, p.m); };
 const T = s => esc(fill(s)).replace(/___/g, '<span class="blank">___</span>').replace(/\[([^\]]+)\]/g, '<span class="br">[$1]</span>');
 const mmss = x => `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, "0")}`;
@@ -109,8 +110,8 @@ const I = {
   more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
 };
 const ic = k => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
-const NAV = [["tong-quan","Tổng quan","home"],["tap","16 tập","film"],["viec","Việc cần làm","check"],["xuong","Xưởng","tool"],["thoai","Thoại","mic"],["boi-canh","Bối cảnh","img"],["thi-truong","Thị trường","chart"],["cai-dat","Cài đặt","gear"]];
-const TAB = [["tong-quan","Tổng quan","home"],["tap","16 tập","film"],["viec","Việc","check"],["xuong","Xưởng","tool"],["them","Thêm","more"]];
+const NAV = [["tong-quan","Tổng quan","home"],["tap",NEP + " tập","film"],["viec","Việc cần làm","check"],["xuong","Xưởng","tool"],["thoai","Thoại","mic"],["boi-canh","Bối cảnh","img"],["thi-truong","Thị trường","chart"],["cai-dat","Cài đặt","gear"]];
+const TAB = [["tong-quan","Tổng quan","home"],["tap",NEP + " tập","film"],["viec","Việc","check"],["xuong","Xưởng","tool"],["them","Thêm","more"]];
 
 /* ---------- router ---------- */
 function route(){ const h = (location.hash || "#/tong-quan").slice(2).split("/"); return {k:h[0] || "tong-quan", a:h[1]}; }
@@ -139,14 +140,14 @@ function vHome(){
   const tAll = O.tasks.flatMap(w => w.items), tDone = tAll.filter(t => G("t_" + t.id).done).length;
   const p = G("pets");
   return `<section class="hero"><p class="kick">Thử đi cùng Pum × Ổ Mê</p><h1 class="disp h-hero">${esc(O.series)}</h1>
-  <p class="lead muted">${esc(O.sub)}</p>
+  <p class="lead muted">${esc(O.sub)}</p>${branchSw()}
   <div class="stats">
     <div class="stat"><b class="num">${tet > 0 ? tet : 0}</b><span>ngày đến Tết</span></div>
-    <div class="stat"><b class="num">${cnt(2)}/16</b><span>tập đã quay</span></div>
-    <div class="stat"><b class="num">${cnt(4)}/16</b><span>tập đã đăng</span></div>
+    <div class="stat"><b class="num">${cnt(2)}/${NEP}</b><span>tập đã quay</span></div>
+    <div class="stat"><b class="num">${cnt(4)}/${NEP}</b><span>tập đã đăng</span></div>
     <div class="stat"><b class="num">${tDone}/${tAll.length}</b><span>việc xong</span></div>
   </div></section>
-  ${!p.c1 ? `<a class="notice link" href="#/cai-dat">Nhập tên 2 chó và mèo trước nha, tên sẽ tự thay vào mọi kịch bản. →</a>` : ""}
+  ${!p.c1 ? `<a class="notice link" href="#/cai-dat">${O.branch ? "Nhập tên bé trước nha (chưa có thì bỏ qua), tên sẽ tự thay vào mọi kịch bản. →" : "Nhập tên 2 chó và mèo trước nha, tên sẽ tự thay vào mọi kịch bản. →"}</a>` : ""}
   <section class="card next"><p class="kick">Tập tiếp theo · ${wd(nx.date)} ${dvn(nx.date)} ${d > 0 ? `· còn ${d} ngày` : d === 0 ? "· đăng hôm nay" : `· trễ ${-d} ngày`}</p>
     <h2 class="h-sec">Tập ${nx.n} · ${T(nx.title)}</h2><p class="muted">${T(nx.goal)}</p>
     <div class="row"><a class="btn brown" href="#/tap/${nx.n}">Mở kịch bản</a><span class="chip">${STAT[epStat(nx.n)]}</span><span class="chip sky">${VM[nx.voice].name}</span></div></section>
@@ -158,7 +159,7 @@ function vHome(){
 
 /* ---------- Danh sách tập ---------- */
 function vList(){
-  return `<h1 class="disp h-page">16 tập</h1><p class="lead muted">Tập 1–14 trước Tết, tập 15–16 sau Tết. Bấm một tập để xem kịch bản, cách quay và lời thoại.</p>
+  return `<h1 class="disp h-page">${NEP} tập</h1><p class="lead muted">${(() => { const k = O.eps.filter(e => e.date < O.tet).length; return `Tập 1–${k} trước Tết, tập ${k+1}–${NEP} sau Tết.`; })()} Bấm một tập để xem kịch bản, cách quay và lời thoại.</p>
   <ol class="eplist">${O.eps.map(e => { const s = epStat(e.n), d = days(e.date);
     return `<li><a href="#/tap/${e.n}" class="ep s${s}"><span class="epn num">${e.n}</span>
       <span class="epb"><b>${T(e.title)}</b><small>${wd(e.date)} ${dvn(e.date)} · ~${e.len} · ${VM[e.voice].name}</small></span>
@@ -172,7 +173,7 @@ function vEp(n){
   const prev = O.eps.find(x => x.n === n - 1), next = O.eps.find(x => x.n === n + 1);
   const done = e.shots.filter(s => shots[s.id]).length;
   return `<a class="lnk" href="#/tap">← 16 tập</a>
-  <p class="kick">Tập ${e.n}/16 · ${wd(e.date)} ${dvn(e.date)} · dài ~${e.len}</p>
+  <p class="kick">Tập ${e.n}/${NEP} · ${wd(e.date)} ${dvn(e.date)} · dài ~${e.len}</p>
   <h1 class="disp h-page">${T(e.title)}</h1>
   <div class="imgs">${e.img.map(k => `<figure>${img(k)}<figcaption>${T(ctxOf(k))}</figcaption></figure>`).join("")}</div>
   <section class="card"><h2>Mục tiêu</h2><p>${T(e.goal)}</p>
@@ -222,7 +223,7 @@ function vEp(n){
 }
 function md(n){
   const e = O.eps.find(x => x.n === n), F = s => fill(s);
-  const L = [`# Ổ Mê · Tập ${e.n}/16 · ${F(e.title)}`, "", `Đăng: ${dvn(e.date)} · dài ~${e.len} · ${VM[e.voice].name}`, "", `**Mục tiêu:** ${F(e.goal)}`, "", `**Chuẩn bị:** ${F(e.prep)}`, "", `**Hook:** ${e.hooks.map(F).join(" / ")}`, ""];
+  const L = [`# Ổ Mê · Tập ${e.n}/${NEP} · ${F(e.title)}`, "", `Đăng: ${dvn(e.date)} · dài ~${e.len} · ${VM[e.voice].name}`, "", `**Mục tiêu:** ${F(e.goal)}`, "", `**Chuẩn bị:** ${F(e.prep)}`, "", `**Hook:** ${e.hooks.map(F).join(" / ")}`, ""];
   (e.branches || []).forEach(b => L.push("- " + F(b)));
   (e.rules || []).forEach(b => L.push("- " + F(b)));
   L.splice(6, 0, `**Hook:** ${F(e.drama.hook)} · **Nút thắt:** ${F(e.drama.mid)} · **Mồi tập sau:** ${F(e.drama.end)}`, "");
@@ -278,7 +279,7 @@ function vCtx(){
 /* ---------- Thị trường ---------- */
 function vMarket(){
   const M = O.market, v = G("mk");
-  return `<h1 class="disp h-page">Thử thị trường</h1><p class="lead">${esc(M.lead)}</p>
+  return `<h1 class="disp h-page">${esc(O.marketTitle || "Thử thị trường")}</h1><p class="lead">${esc(M.lead)}</p>
   <section class="card"><h2>Số hiện tại · cập nhật mỗi Chủ nhật</h2>
   ${M.m.map(m => `<div class="mk"><label for="mk_${m.k}"><b>${esc(m.name)}</b><small>${esc(m.how)} · ngưỡng ${esc(m.good)}</small></label>
     <input id="mk_${m.k}" inputmode="decimal" data-mk="${m.k}" value="${esc(v[m.k] || "")}" placeholder="—"></div>`).join("")}
@@ -288,13 +289,18 @@ function vMarket(){
 }
 
 /* ---------- Cài đặt, Thêm ---------- */
+function branchSw(){
+  const g = !!O.branch;
+  return `<p class="small"><span class="chip">${g ? "Nhánh mới: golden nhà Pum" : "Nhánh cũ: nhà bố mẹ, 2 chó 1 mèo (lưu trữ)"}</span> <button type="button" data-branch="${g ? "cu" : "golden"}" style="border:0;background:none;padding:10px 4px;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;color:inherit">${g ? "Mở nhánh cũ" : "Về nhánh golden"}</button></p>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-branch]"); if (!b) return; try{ localStorage.setItem("ome:nhanh", b.dataset.branch); }catch(_){} location.replace(location.pathname + "?r=" + Date.now()); });
 function vSet(){
   const p = G("pets");
-  return `<h1 class="disp h-page">Cài đặt</h1><section class="card"><h2>3 boss</h2><p class="small muted">Tên nhập vào sẽ thay {tên} trong mọi kịch bản.</p>
-  ${[["c1","Chó 1"],["c2","Chó 2"],["m","Mèo Anh lông dài"]].map(([k,t]) => `<label class="f">${t} · tên<input data-pet="${k}" value="${esc(p[k] || "")}"></label>
+  return `<h1 class="disp h-page">Cài đặt</h1><section class="card"><h2>${O.branch ? "Bé của Pum" : "3 boss"}</h2><p class="small muted">${esc(O.petNote || "Tên nhập vào sẽ thay {tên} trong mọi kịch bản.")}</p>
+  ${PLAB.map(([k,t]) => `<label class="f">${t} · tên<input data-pet="${k}" value="${esc(p[k] || "")}"></label>
     <label class="f">${t} · giống, tuổi, tính cách<input data-pet="${k}i" value="${esc(p[k+"i"] || "")}"></label>`).join("")}</section>
   <section class="card"><h2>Kênh đăng</h2><label class="f">Series đăng ở<select data-pet="ch">${["Chưa chọn","Kênh Thử đi cùng Pum hiện có","Kênh mới riêng"].map(t => `<option ${p.ch===t?"selected":""}>${t}</option>`).join("")}</select></label></section>
-  <p class="small muted">${esc(S.sync)}</p>`;
+  ${branchSw()}<p class="small muted">${esc(S.sync)}</p>`;
 }
 function vMore(){ return `<h1 class="disp h-page">Thêm</h1><div class="more">${NAV.slice(4).map(([k,t,i]) => `<a class="card" href="#/${k}">${ic(i)}<b>${t}</b></a>`).join("")}<a class="card" href="index.html">${ic("home")}<b>Về trang chọn</b></a></div>`; }
 
