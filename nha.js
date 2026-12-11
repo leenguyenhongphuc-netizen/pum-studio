@@ -298,7 +298,10 @@ function sheetSvg(sh, ci){
 const SCREENS = [], CH = [];
 function chapter(id, name, sub){ CH.push({id, name, sub, items:[]}); }
 function add(s){ const c = CH[CH.length-1]; s.ch = c; c.items.push(s); SCREENS.push(s); }
-const check = (sid, items) => items.map((t, i) => { const id = sid + "#" + i; return `<button class="chk" data-tick="${id}" aria-pressed="${done(id)}"><span class="bx">${done(id) ? "✓" : ""}</span><span>${t}</span></button>`; }).join("");
+const QTOOLS = ["circular saw blade","aluminium straight edge","jigsaw","cordless drill","countersink drill bit","wood drill bit set","hole saw drill bit","F clamp","corner clamp","try square","putty knife","orbital sander","paint roller","safety glasses","N95 respirator","wood spacer block","step ladder"];
+const QSTUFF = ["MDF board","Confirmat screw","wood screw countersunk","wood screw","steel L angle bracket","small screws","plastic screw cap","wood glue PVA","wood filler","primer paint can","paint can","paint can","paint can","acrylic sheet","LED strip light warm white","aluminium LED profile","12V power adapter","felt furniture pads","dog bed","wicker basket"];
+const imgUrl = q => `https://commons.wikimedia.org/w/index.php?search=${encodeURIComponent(q)}&title=Special:MediaSearch&type=image`;
+const check = (sid, items, qs = []) => items.map((t, i) => { const id = sid + "#" + i; return `<button class="chk" data-tick="${id}" aria-pressed="${done(id)}"><span class="bx">${done(id) ? "✓" : ""}</span><span>${t}</span></button>` + (qs[i] ? `<a class="imgl" href="${imgUrl(qs[i])}" target="_blank" rel="noopener">Xem ảnh mẫu ↗</a>` : ""); }).join("");
 
 const PLACE = {
   AF:"AF là thanh trước của khung, dựng đứng trên cạnh dài (cao 103 mm). Trên <b>mặt trong</b> của AF, kẻ vạch đứng ở 17 mm, 558 và 575 mm, 1117 và 1134 mm, 1483 mm tính từ đầu TRÁI. Đó là chỗ 4 thanh ngang áp vào.",
@@ -351,8 +354,8 @@ function build(){
     <p class="small muted">Chọn xong, phần "Cắt ván" bên dưới sẽ đổi theo.</p>`});
 
   chapter("mua", "Chuẩn bị đồ", "Tick khi đã có");
-  add({id:"mua-dungcu", t:"Dụng cụ", h:() => check("mua-dungcu", TOOLS.map(a => `${a[0]} <span class="muted">· ${a[1]}</span>`))});
-  add({id:"mua-vatlieu", t:"Vật liệu và phụ kiện", h:() => check("mua-vatlieu", STUFF.map(a => `${a[0]} <span class="muted">· ${a[1]}</span>`))});
+  add({id:"mua-dungcu", t:"Dụng cụ", h:() => check("mua-dungcu", TOOLS.map(a => `${a[0]} <span class="muted">· ${a[1]}</span>`), QTOOLS)});
+  add({id:"mua-vatlieu", t:"Vật liệu và phụ kiện", h:() => check("mua-vatlieu", STUFF.map(a => `${a[0]} <span class="muted">· ${a[1]}</span>`), QSTUFF)});
 
   chapter("tap", "Tập tay", "Tập trên ván vụn trước");
   LESSONS.forEach(l => add({id:"tap-" + l.id, t:l.t, h:() => `<p class="muted">${l.why}</p>${l.warn ? `<div class="warn">${l.warn}</div>` : ""}${fig(l.pic())}${olist(l.steps)}`}));
