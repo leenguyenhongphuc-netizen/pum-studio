@@ -59,6 +59,8 @@ figure{margin:0}
 .bar i{display:block;height:100%;background:var(--ok)}
 .list a{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;padding:8px 14px;background:var(--paper);border:1px solid var(--line);border-radius:14px;margin:0 0 6px;text-decoration:none}
 .list a.done{background:var(--ok2)}
+.list a.next{border-color:var(--brown);border-width:2px;font-weight:900}
+.has-nav #app{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .chk{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:12px;margin:0 0 6px;min-height:52px;font-weight:700}
 .chk .bx{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--brown);display:flex;align-items:center;justify-content:center;font-weight:900}
 .chk[aria-pressed=true]{background:var(--ok2)}

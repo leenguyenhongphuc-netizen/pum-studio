@@ -157,9 +157,11 @@ function label(text, color, scale){
   const sp = new T3.Sprite(new T3.SpriteMaterial({map:new T3.CanvasTexture(c), depthTest:false, sizeAttenuation:true}));
   sp.scale.set(scale * c.width/128, scale, 1); sp.renderOrder = 10; return sp;
 }
+function disposeScene(s){ s.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); }
 /* cfg: {parts:[mã đã lắp], hot:[mã mới], host:mã bắt vít xuyên qua, screws:[], dir:[x,y,z], names:bool} */
 function show3d(el, cfg){
   if (!three.ok){ el.innerHTML = `<p class="small muted" style="padding:20px">Máy này không mở được mô hình 3D. Xem hình phẳng bên dưới.</p>`; return; }
+  if (three.scene) disposeScene(three.scene);
   const T3 = window.THREE, scene = new T3.Scene();
   scene.add(new T3.HemisphereLight(0xffffff, 0xb9a893, .95));
   const dl = new T3.DirectionalLight(0xffffff, .45); dl.position.set(-1500, -2500, 3000); scene.add(dl);
@@ -481,13 +483,14 @@ function tabs(cur){
 function home(){
   const total = SCREENS.length, n = SCREENS.filter(s => done(s.id)).length, s = next();
   return `<h1>Ổ Mê cho golden</h1><p class="muted">Nhà mái nhọn một tầng, có hiên và tủ bên. Mỗi màn một việc. Xong thì bấm "Xong" để qua việc kế.</p>
-  <a class="btn" href="${go(s)}">${n ? "Làm tiếp" : "Bắt đầu"}: ${esc(s.t)}</a>
+  <p class="small muted" style="margin:0 2px 6px">Đang ở chặng: ${esc(s.ch.name)}</p><a class="btn" href="${go(s)}">${n ? "Làm tiếp" : "Bắt đầu"}: ${esc(s.t)}</a>
   <p class="small muted" style="margin:10px 2px">${n}/${total} việc đã xong</p>
   ${CH.map(c => { const [a, b] = pct(c); return `<a class="chap" href="#/c/${c.id}"><span class="r"><span>${c.name}</span><span class="muted">${a}/${b}</span></span><span class="small muted">${esc(c.sub)}</span><div class="bar"><i style="width:${a/b*100}%"></i></div></a>`; }).join("")}`;
 }
+let BUILT = null;
 function render(keep){
   const h = location.hash.replace(/^#\//, ""), [a, b] = h.split("/").map(decodeURIComponent);
-  const y = window.scrollY; view.cfg = null; build();
+  const y = window.scrollY; view.cfg = null; if (BUILT !== S.st.mode){ build(); BUILT = S.st.mode; }
   let html = "", nav = "", tab = "";
   if (a === "b"){
     const i = SCREENS.findIndex(s => s.id === b), s = SCREENS[i];
@@ -497,26 +500,26 @@ function render(keep){
     nav = `<div class="nav2"><div><a class="btn alt" aria-label="Việc trước" href="${i ? go(SCREENS[i-1]) : "#/"}">‹</a><button class="btn" data-done="${i}">${done(s.id) ? "Đã xong · tiếp ›" : "Xong, việc tiếp ›"}</button></div></div>`;
   } else if (a === "c"){
     const c = CH.find(x => x.id === b) || CH[0];
-    html = `<a class="kick" href="#/">‹ Tất cả chặng</a><h1>${c.name}</h1><div class="list">${c.items.map(s => `<a class="${done(s.id) ? "done" : ""}" href="${go(s)}"><span>${s.t}</span><span>${done(s.id) ? "✓" : "›"}</span></a>`).join("")}</div>`;
+    html = `<a class="kick" href="#/">‹ Tất cả chặng</a><h1>${c.name}</h1><div class="list">${c.items.map(s => { const nx = next(), cls = done(s.id) ? "done" : s === nx ? "next" : ""; return `<a class="${cls}" href="${go(s)}"><span>${s.t}</span><span>${done(s.id) ? "✓" : s === nx ? "làm tiếp ›" : "›"}</span></a>`; }).join("")}</div>`;
   } else if (a === "tam"){
     tab = "tam";
     if (b && P[b]){
       const faces = {}; D.S.filter(s => s.p === b && !s.dir).forEach(s => (faces[faceKey(s)] = faces[faceKey(s)] || []).push(s));
       html = `<a class="kick" href="#/tam">‹ Tất cả tấm</a><h1>${b} · ${P[b].name}</h1><p>${P[b].L} × ${P[b].W} × ${P[b].T} mm · dán nẹp: ${P[b].edge}</p>${P[b].outline ? panelPrep(b) : ""}
         ${Object.keys(faces).map(fk => `<h2>Điểm vít ở ${FNAME[fk]} (${faces[fk].length})</h2>${faceView(b, fk, faces[fk], "ref" + b + fk, [...new Set(faces[fk].map(s => s.to).filter(Boolean))])}`).join("") || (/^R/.test(b) ? `<a class="btn alt" href="#/c/lap6">Điểm vít của mái nằm ở chặng Lắp 7 ›</a>` : `<div class="tip">Tấm này không có điểm vít nào trên mặt: nó được bắt vào tấm khác.</div>`)}`;
-    } else html = `<h1>Từng tấm</h1><p class="muted">Bấm mã tấm để xem hình, cạnh dán nẹp, lỗ khoét và mọi điểm vít.</p><div class="grid">${Object.keys(P).map(p => `<a href="#/tam/${p}">${p}</a>`).join("")}</div>`;
+    } else { const seen = new Set(); html = `<h1>Từng tấm</h1><p class="muted">Xếp theo thứ tự lắp. Mã nào lắp ở chặng nào thì hiện dưới chặng đó; bấm mã để xem hình và điểm vít.</p>` + STAGES.map((st, si) => { const ps = STAGE_PARTS[si].filter(p => P[p]); ps.forEach(p => seen.add(p)); return ps.length ? `<h2>${si+1}. ${st[0]}</h2><div class="grid">${ps.map(p => `<a href="#/tam/${p}">${p}</a>`).join("")}</div><p class="small"><a href="#/c/lap${si}">Mở các việc của chặng này ›</a></p>` : ""; }).join("") + (Object.keys(P).some(p => !seen.has(p)) ? `<h2>Tấm khác</h2><div class="grid">${Object.keys(P).filter(p => !seen.has(p)).map(p => `<a href="#/tam/${p}">${p}</a>`).join("")}</div>` : ""); }
   } else if (a === "hoc"){
     tab = "hoc"; html = `<h1>Học nghề</h1><div class="list">${CH.find(c => c.id === "tap").items.map(s => `<a class="${done(s.id) ? "done" : ""}" href="${go(s)}"><span>${s.t}</span><span>›</span></a>`).join("")}</div>`;
   } else if (a === "3d"){
     tab = "3d"; const si = b == null ? STAGES.length - 1 : +b;
     html = `<h1>Mô hình</h1><div class="v3d" data-upto="${si}"></div><p class="small muted">Chọn chặng để xem chuồng lắp đến đâu.</p><div class="list">${STAGES.map((s, i) => `<a class="${i === si ? "done" : ""}" href="#/3d/${i}"><span>${i+1}. ${s[0]}</span><span>${i === si ? "đang xem" : "›"}</span></a>`).join("")}</div>`;
   } else html = home();
-  $("#app").innerHTML = html; $("#nav2").innerHTML = nav; tabs(tab);
+  $("#app").innerHTML = html; $("#nav2").innerHTML = nav; tabs(tab); document.body.classList.toggle("has-nav", !!nav);
   mount3d();
   window.scrollTo(0, keep ? y : 0);
 }
 function mount3d(){
-  const el = document.querySelector(".v3d"); if (!el){ three.scene = null; return; }
+  const el = document.querySelector(".v3d"); if (!el){ if (three.scene) disposeScene(three.scene); three.scene = null; return; }
   const all = STAGE_PARTS.flat(), d = el.dataset;
   if (d.joint && view.cfg) show3d(el, view.cfg);
   else if (d.model) show3d(el, {parts:all});
@@ -536,7 +539,7 @@ document.addEventListener("click", e => {
   const md = t.closest("[data-mode]");
   if (md){ S.st.mode = md.dataset.mode; save(); render(true); return; }
   const dn = t.closest("[data-done]");
-  if (dn){ const i = +dn.dataset.done; S.st.done[SCREENS[i].id] = 1; save(); location.hash = i + 1 < SCREENS.length ? go(SCREENS[i+1]) : "#/"; return; }
+  if (dn){ const i = +dn.dataset.done; S.st.done[SCREENS[i].id] = 1; save(); const nx = SCREENS.slice(i+1).find(x => !done(x.id)) || SCREENS.find(x => !done(x.id)); location.hash = nx ? go(nx) : "#/"; return; }
   const sel = t.closest("[data-sel]"), pt = t.closest("[data-pt]");
   if (sel || pt){
     let key, i;
